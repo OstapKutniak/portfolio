@@ -533,7 +533,7 @@ function standIn(v, poster) {
   v.requestVideoFrameCallback(tick); return c;
 }
 /* an iPhone in Low Power Mode refuses to start videos by itself; the first touch is allowed to */
-if (STACK) addEventListener("touchend", () => document.querySelectorAll("video").forEach(v => { if (v._on && v.paused) v.play().catch(() => {}); }), {passive: true});
+if (STACK) addEventListener("touchend", () => document.querySelectorAll("video").forEach(v => { if (v._room) v._room(); else if (v.paused && (v._on || (cur && (v === pB || (v === pW && !PK.classList.contains("solo")))))) v.play().catch(() => {}); }), {passive: true});
 const starts = []; let starting = false;
 function nextStart() {
   if (starting) return;
@@ -562,6 +562,7 @@ function refreshSheet(s) { setOn(s.video, [...s.near].some(isLive)); }
 function activate(b) {
   if (b === active) return; active = b;
   document.querySelectorAll(BLOCK).forEach(x => x.classList.toggle("resting", x !== b));
+  document.querySelectorAll(".beast.attacking").forEach(d => { if (!isLive(d)) { d.querySelector("video.atk").pause(); d.classList.remove("attacking", "hot"); d.parentNode.classList.remove("focus"); } });
   plain.forEach(v => setOn(v, !!v._near && isLive(v)));
   Object.values(SHEETS).forEach(refreshSheet);
   document.querySelectorAll(".room video").forEach(v => v._room());
@@ -590,7 +591,7 @@ const nearIO = new IntersectionObserver(es => es.forEach(e => {
 const seenIO = new IntersectionObserver(es => es.forEach(e => { e.target._seen = e.isIntersecting; if (e.isIntersecting) paint(e.target); }), {rootMargin: "120px 0px"});
 let joinedOnce = null;
 function paint(c) {
-  const s = c._sheet, v = s.video, r = c._r; if (v.readyState < 2 || !s.live) return;
+  const s = c._sheet, v = s.video, r = c._r; if (v.readyState < 2 || !s.live || !c._cx) return;
   const from = STACK ? joinedOnce || joined(v) : v; if (!from) return;
   const k = STACK ? v.videoWidth / s.w : 1;                /* the phone copy of a long row is a little smaller */
   c._cx.clearRect(0, 0, r.w, r.h); c._cx.drawImage(from, r.x * k, 0, r.w * k, r.h * k, 0, 0, r.w, r.h);
@@ -601,7 +602,7 @@ function sheet(name) {
   const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.preload = "none"; v.src = clip("vid/" + name);
   if (STACK) { v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); let box = document.querySelector(".sheets"); if (!box) { box = document.createElement("div"); box.className = "sheets"; document.body.appendChild(box); } box.appendChild(v); }
   const s = SHEETS[name] = {video: v, cells: [], near: new Set(), live: false, w: Math.max(...Object.values(ATLAS).filter(a => a.v === name).map(a => a.x + a.w)) + 8};
-  const tick = () => { s.live = true; const seen = s.cells.filter(c => c._seen); if (seen.length && (!STACK || (joinedOnce = joined(v)))) seen.forEach(paint); joinedOnce = null; v.requestVideoFrameCallback(tick); };
+  const tick = () => { v.requestVideoFrameCallback(tick); s.live = true; const seen = s.cells.filter(c => c._seen); if (seen.length && (!STACK || (joinedOnce = joined(v)))) seen.forEach(paint); joinedOnce = null; };
   v.requestVideoFrameCallback(tick);
   return s;
 }
@@ -922,8 +923,8 @@ function makeRooms(list) {
     d.addEventListener("click", again);
     if (vi.loop) { const t0 = v._loop = vi.loop / 30 + .01; v.addEventListener("ended", () => { v.currentTime = t0; v.play().catch(() => {}); }); }   /* the water keeps moving */
     v._room = () => {
-      if (v._vis && isLive(v)) { if (v.paused && (!v._played || v._loop || v._held)) { v._played = true; v._held = false; v.play().catch(() => {}); } }
-      else if (!v.paused) { v.pause(); if (v._vis) v._held = true; else v.currentTime = v.duration - .01; }
+      if (v._vis && isLive(v)) { if (v.paused && (!v._played || v._loop || v._held)) { v._played = true; v._held = false; v.play().catch(e => { if (e.name === "NotAllowedError") v._played = false; }); } }
+      else if (!v.paused) { v.pause(); if (v._vis) v._held = true; else if (Number.isFinite(v.duration)) v.currentTime = Math.max(0, v.duration - .01); else v._played = false; }
     };
     loadIO.observe(v); playIO.observe(v); t.appendChild(d);
   });
@@ -1007,11 +1008,11 @@ const PK = document.getElementById("peek"), pB = document.getElementById("pB"), 
 const TT_FPS = 20;
 let cur = null, syncOn = false, peekN = 0;
 if (STACK) [pB, pW].forEach(v => standIn(v));
-function sync() {          /* wire follows beauty frame-exactly */
-  if (!syncOn || PK.classList.contains("solo")) return;
+function sync(turn = peekN) {          /* wire follows beauty frame-exactly */
+  if (turn !== peekN || !syncOn || PK.classList.contains("solo")) return;
   const d = pB.currentTime - pW.currentTime;     /* a small lag is caught up by speed, so there is no seek and no jump */
   if (Math.abs(d) > .3) { pW.currentTime = pB.currentTime; pW.playbackRate = 1; } else pW.playbackRate = Math.abs(d) < .008 ? 1 : 1 + Math.max(-.4, Math.min(.4, d * 6));
-  pB.requestVideoFrameCallback ? pB.requestVideoFrameCallback(sync) : requestAnimationFrame(sync);
+  const next = () => sync(turn); pB.requestVideoFrameCallback ? pB.requestVideoFrameCallback(next) : requestAnimationFrame(next);
 }
 function place(el, centered) {
   const ph = PK.offsetHeight, pw = PK.offsetWidth;
@@ -1051,7 +1052,7 @@ function showPeek(p, el, centered) {
     const u = clip(`tt/${p.id}_${s}`), ps = `assets/tt/${p.id}_${s}0.webp`;
     if (STACK) v._canvas._poster(ps); else v.poster = ps;
     const go = () => { if (turn !== peekN) return; v.currentTime = t0; v.play().catch(() => {}); };   /* a late answer for an asset the mouse has already left is ignored */
-    const put = src => { if (turn !== peekN) return; v.src = src; v.preload = "auto"; v.addEventListener("loadedmetadata", go, {once: true}); };
+    const put = src => { if (turn !== peekN) return; v.src = src; v.preload = "auto"; v.addEventListener("loadedmetadata", go, {once: true}); if (STACK) v.play().catch(() => {}); };   /* iOS: the start must belong to the tap */
     if (!LOCAL || HAVE.has(u)) put(HAVE.get(u) || u); else { v.removeAttribute("src"); v.load(); get(u, true).then(o => { trim(); put(o); }, () => {}); } });
   pB.playbackRate = 1; syncOn = true; sync();
   document.getElementById("pT").textContent = p.title;
