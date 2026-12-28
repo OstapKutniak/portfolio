@@ -272,7 +272,7 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
 /* ---------- hover preview ---------- */
 .peek{position:fixed;z-index:45;left:0;top:0;pointer-events:none;opacity:0;transform-origin:50% 50%;
   transition:opacity .25s ease, scale .45s cubic-bezier(.2,.8,.2,1);scale:.45;
-  --fw:300px;--fh:300px}
+  --fw:100px;--fh:100px}
 .peek.show{opacity:1;scale:1}
 .peek::before{content:"";position:absolute;inset:-22% -10% -30%;z-index:-1;border-radius:50%;
   background:radial-gradient(closest-side, rgba(14,11,9,.94) 55%, rgba(14,11,9,.7) 75%, transparent)}
@@ -383,7 +383,8 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   .hero{order:-1;width:min(56%,220px)}
   .list li span{max-height:150px;opacity:1;margin-top:4px}
   .lists{grid-template-columns:1fr}
-  html{overflow-x:clip}
+  html,body{overflow-x:hidden;overflow-x:clip;touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
+  .intro,.chapters{overflow-x:hidden;overflow-x:clip}
   section.chapter{padding-inline:12px}.fold > div{padding-inline:0;margin-inline:0}
   .project-head p{font-size:18px}
   /* assets: always three in a row, a short last row stays centred */
@@ -498,6 +499,7 @@ const VID = window.VID || {}, ATLAS = window.ATLAS || {}, SHEETS = {};
 /* Safari (iPhone, Mac) ignores the alpha of WebM. It gets H.264 twins from assets/ios (tools/build_ios.py):
    colour on top, alpha below; one small WebGL pass joins them. ?alpha=stack turns the same path on in any browser. */
 const STACK = (navigator.vendor === "Apple Computer, Inc." || /[?&]alpha=stack/.test(location.search)) && "requestVideoFrameCallback" in HTMLVideoElement.prototype;
+const LOCAL = !STACK && /^http/.test(location.protocol), HAVE = new Map();
 const clip = f => STACK ? `assets/ios/${f}.mp4` : `assets/${f}.webm`;
 let GL = null;
 function glStart() {
@@ -539,12 +541,13 @@ function nextStart() {
   starts.sort((a, b) => dist(b) - dist(a));             /* nearest to the viewport first */
   const v = starts.pop(); if (!v) return;
   if (!v._on && !v._warm) return nextStart();
+  if (LOCAL && !v._src) { v._load(v._on).then(() => { if (!starts.includes(v)) starts.push(v); nextStart(); }, () => {}); return nextStart(); }
   starting = true; let n = 0, done = false;
   const end = () => { if (done) return; done = true; clearTimeout(tm); starting = false; if (v._warm) { v._warm = false; if (!v._on) v.pause(); } nextStart(); };
   const tm = setTimeout(end, 700);
   const cb = () => ++n >= 3 ? end() : v.requestVideoFrameCallback(cb);
   v.requestVideoFrameCallback ? v.requestVideoFrameCallback(cb) : setTimeout(end, 120);
-  stepAside(v); v.preload = "auto"; v.play().catch(end);
+  v.preload = "auto"; v.play().catch(end);
 }
 /* wake the decoder of a clip that is close: a few frames, then rest. Its real start is then instant. */
 function warm(v) { if (v._warmed || v._on) return; v._warmed = v._warm = true; if (!starts.includes(v)) starts.push(v); queueMicrotask(nextStart); }
@@ -1047,9 +1050,9 @@ function showPeek(p, el, centered) {
   (tt.nowire ? [[pB, "b"]] : [[pB, "b"], [pW, "w"]]).forEach(([v, s]) => {
     const u = clip(`tt/${p.id}_${s}`), ps = `assets/tt/${p.id}_${s}0.webp`;
     if (STACK) v._canvas._poster(ps); else v.poster = ps;
-    v.src = HAVE.get(u) || u; stepAside(v); v.preload = "auto";
     const go = () => { if (turn !== peekN) return; v.currentTime = t0; v.play().catch(() => {}); };   /* a late answer for an asset the mouse has already left is ignored */
-    v.readyState >= 1 ? go() : v.addEventListener("loadedmetadata", go, {once: true}); });
+    const put = src => { if (turn !== peekN) return; v.src = src; v.preload = "auto"; v.addEventListener("loadedmetadata", go, {once: true}); };
+    if (!LOCAL || HAVE.has(u)) put(HAVE.get(u) || u); else { v.removeAttribute("src"); v.load(); get(u, true).then(o => { trim(); put(o); }, () => {}); } });
   pB.playbackRate = 1; syncOn = true; sync();
   document.getElementById("pT").textContent = p.title;
   place(el, centered);
@@ -1060,38 +1063,47 @@ let peekY = 0;
 if (TOUCH) { DIM.style.touchAction = "manipulation"; DIM.addEventListener("click", hidePeek); }
 addEventListener("scroll", () => { if (cur && (!TOUCH || Math.abs(scrollY - peekY) > 40)) hidePeek(); }, {passive:true});
 
-/* fetch ahead: first the clips of the page, nearest first, then the previews of the block on screen. Everything is
-   then local, so nothing waits for the network. Not on phones: they load only what is close. */
-const AHEAD = !STACK && !TOUCH && /^http/.test(location.protocol) && !(navigator.connection && navigator.connection.saveData), HAVE = new Map(), TTQ = [];
-const JOBS = new Set(), CLIPS = AHEAD ? [...Object.values(SHEETS).map(s => s.video), ...document.querySelectorAll(".beast video,.room video,video.spin,video.dance")] : [];
-const begun = v => v._warmed || v._on || v._played || v.preload === "auto", local = v => v.src.startsWith("blob:");
-const waiting = v => !local(v) && !v.error && v.networkState === 2 && v.readyState < 4;      /* on screen or under the mouse, still loading */
-let retry = 0;
-function fetchJob(u, done, undo) {
-  const j = {stop: new AbortController()}; JOBS.add(j);
-  fetch(u, {signal: j.stop.signal, priority: "low"}).then(a => a.ok ? a.blob() : Promise.reject()).then(b => done(URL.createObjectURL(b)), e => undo(e && e.name === "AbortError")).finally(() => { JOBS.delete(j); more(); });
+/* Clips are fetched whole and played from memory. A paused half-loaded <video> keeps its connection busy, the browser
+   allows only a few of those, and everything after them waits: that is why assets used to appear so late.
+   What is needed now goes first; in the quiet moments the next blocks and the previews of this block are fetched ahead. */
+const AHEAD = LOCAL && !TOUCH && !(navigator.connection && navigator.connection.saveData), JOBS = new Map(), TTQ = [];
+const CLIPS = LOCAL ? [...Object.values(SHEETS).map(s => s.video), ...document.querySelectorAll(".beast video,.room video,video.spin,video.dance")] : [];
+let urgent = 0;
+function get(u, now) {
+  if (HAVE.has(u)) return Promise.resolve(HAVE.get(u));
+  if (now) JOBS.forEach((j, k) => { if (!j.now && k !== u) j.stop.abort(); });       /* background downloads step aside */
+  let j = JOBS.get(u); if (j) { if (now && !j.now) { j.now = true; urgent++; } return j.p; }
+  j = {stop: new AbortController(), now: !!now}; if (now) urgent++; JOBS.set(u, j);
+  j.p = fetch(u, {signal: j.stop.signal, priority: now ? "high" : "low"}).then(a => a.ok ? a.blob() : Promise.reject(new Error(a.status + " " + u))).then(b => { const o = URL.createObjectURL(b); HAVE.set(u, o); return o; })
+    .finally(() => { JOBS.delete(u); if (j.now) urgent--; setTimeout(more, 0); });
+  return j.p;
 }
-/* what is needed now gets the whole line: background downloads step aside and come back later */
-function stepAside(v) { if (AHEAD && !local(v) && v.readyState < 4) JOBS.forEach(j => j.stop.abort()); }
+CLIPS.forEach(v => {
+  v._url = v.src; v.removeAttribute("src");
+  const play = v.play.bind(v), pause = v.pause.bind(v);
+  v._load = now => v._src ? Promise.resolve() : get(v._url, now).then(o => { if (!v._src) { v._src = true; v.src = o; } });
+  v.play = () => { v._want = true; if (v._src) return play();
+    return v._load(true).then(() => { if (v._room && !(v._vis && isLive(v))) { v._played = false; v._want = false; } return v._want ? play() : new Promise(() => {}); }); };
+  v.pause = () => { v._want = false; pause(); };
+});
 function ahead() {
   if (!AHEAD) return;
-  TTQ.length = 0; if (active) active.querySelectorAll(".prop").forEach(el => { el._tt.forEach(u => { if (!HAVE.has(u)) TTQ.push(u); }); if (!el._pre) { el._pre = 1; el._ps.forEach(u => { new Image().src = u; }); } });
+  TTQ.length = 0; if (active) active.querySelectorAll(".prop").forEach(el => { TTQ.push(...el._tt.filter(u => !HAVE.has(u))); if (!el._pre) { el._pre = 1; el._ps.forEach(u => { new Image().src = u; }); } });
   more();
 }
 function more() {
-  if (!AHEAD || JOBS.size > 1) return;
-  if (CLIPS.some(v => begun(v) && waiting(v)) || (cur && (waiting(pB) || waiting(pW)))) { clearTimeout(retry); retry = setTimeout(more, 250); return; }
-  const left = CLIPS.filter(v => !v._got && !begun(v)), y = v => { const r = (v._box || v).getBoundingClientRect(); return r.top > -innerHeight ? Math.max(0, r.top) : 1e5 - r.top; };
-  const v = left.length ? left.reduce((a, b) => y(b) < y(a) ? b : a) : null;
-  if (v && (y(v) < innerHeight * 5 || !TTQ.length)) {      /* the next few screens, then the previews of this block, then the rest */
-    v._got = true; fetchJob(v.src, o => { if (begun(v)) URL.revokeObjectURL(o); else v.src = o; }, again => { v._got = !again; });
-  } else if (TTQ.length) {
-    const u = TTQ.shift(); if (!HAVE.has(u)) { HAVE.set(u, null);
-      fetchJob(u, o => { HAVE.set(u, o); if (HAVE.size > 90) for (const [k, x] of HAVE) if (x && x !== pB.src && x !== pW.src) { URL.revokeObjectURL(x); HAVE.delete(k); break; } }, again => { HAVE.delete(u); if (again) TTQ.push(u); }); }
-  } else return;
+  if (!AHEAD || urgent || JOBS.size > 1) return;
+  const y = v => { const r = (v._box || v).getBoundingClientRect(); return r.top > -innerHeight ? Math.max(0, r.top) : 1e5 - r.top; };
+  const left = CLIPS.filter(v => !HAVE.has(v._url) && !JOBS.has(v._url) && !v._bad), v = left.length ? left.reduce((a, b) => y(b) < y(a) ? b : a) : null;
+  while (TTQ.length && (HAVE.has(TTQ[0]) || JOBS.has(TTQ[0]))) TTQ.shift();
+  if (v && (y(v) < innerHeight * 4 || !TTQ.length)) get(v._url).catch(e => { if (e.name !== "AbortError") v._bad = true; });
+  else if (TTQ.length) { const u = TTQ.shift(); get(u).then(trim, e => { if (e.name === "AbortError") TTQ.push(u); }); }
+  else return;
   more();
 }
-if (AHEAD) { const go = () => setTimeout(more, 300); document.readyState === "complete" ? go() : addEventListener("load", go); }
+/* previews are many: keep the last ones, forget the oldest */
+function trim() { const k = [...HAVE.keys()].filter(u => u.includes("/tt/")); for (const u of k.slice(0, Math.max(0, k.length - 90))) { const o = HAVE.get(u); if (o !== pB.src && o !== pW.src) { URL.revokeObjectURL(o); HAVE.delete(u); } } }
+if (AHEAD) { const go = () => setTimeout(more, 200); document.readyState === "complete" ? go() : addEventListener("load", go); }
 </script>
 </body>
 </html>
