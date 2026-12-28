@@ -230,7 +230,7 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
 .troupe.cap .plaque{opacity:.62;translate:-50% 0;font-size:16px}
 .troupe.cap .dancer.hot .plaque{opacity:1;font-size:18px}
 .prop .plaque{display:none}
-.stage{row-gap:5.5vh}
+.stage{row-gap:5.5vh}.stage.dense{row-gap:2.7vh}
 /* several rows of one room kit, each with its name */
 .stage .row-name{flex-basis:100%;text-align:center;font-family:var(--serif);font-style:italic;font-size:clamp(17px,1.35vw,21px);color:var(--bone-dim);margin:0 0 -3.4vh;opacity:.8}
 .stage.kit .spin{filter:brightness(1.14)}
@@ -1005,16 +1005,18 @@ const dot = stops => { const m = document.createElement("canvas"); m.width = m.h
 const spark = dot([[0, "rgba(255,236,200,1)"], [.1, "rgba(255,190,105,.95)"], [.24, "rgba(255,140,55,.28)"], [.55, "rgba(255,120,40,.07)"], [1, "rgba(255,120,40,0)"]]);
 /* two sparks leave from behind the shoulders and draw a heart that meets below; the trail glows like the embers, sheds a few,
    and cools with time, so the top is already going out when the sparks meet. Barely visible on purpose (HEART.a). Starts when the mouse comes to the portrait (a tap on a phone). */
-const HEART = {a: .15, draw: 2.8, cool: 2.7, t: -1, p: [], bits: []};
+const HEART = {a: .15, draw: 2.8, cool: 2.7, runs: [], next: false, p: [], bits: []};   /* runs: hearts on screen (the old one cools while a new one is drawn), next: asked for while one is still being drawn */
 { const B = (a, b, c, d) => u => [0, 1].map(i => a[i] * (1-u)**3 + 3 * b[i] * u * (1-u)**2 + 3 * c[i] * u*u * (1-u) + d[i] * u**3), raw = [];
   for (const f of [B([48,492], [70,412], [200,404], [200,518]), B([200,518], [200,606], [62,652], [0,732])]) for (let i = 0; i < 300; i++) raw.push(f(i / 300));
   let d = 0, next = 0; raw.forEach((q, i) => { if (i) d += Math.hypot(q[0] - raw[i-1][0], q[1] - raw[i-1][1]); if (d >= next) { HEART.p.push(q); next += 1.6; } }); }
 function heart(dt) {
-  const H = HEART, n = H.p.length; if (H.t < 0) return; const t = H.t += dt;
-  if (t > H.draw + H.cool * 2.2) { H.t = -1; H.bits.length = 0; return; }
+  const H = HEART, n = H.p.length; if (!H.runs.length && !H.bits.length) return;
+  H.runs = H.runs.map(t => t + dt).filter(t => t < H.draw + H.cool * 2.2);
+  if (H.next && H.runs.every(t => t >= H.draw)) { H.next = false; H.runs.push(0); }
   const run = x => x * x * (3 - 2 * x), at = i => { let x = i / n; x = .5 - Math.sin(Math.asin(1 - 2 * x) / 3); return x * H.draw; };   /* when the spark passes point i */
   const put = (x, y, r, a) => { if (a > .004) { ax.globalAlpha = Math.min(1, a); ax.drawImage(spark, x - r, y - r, r * 2, r * 2); } };
   const dots = (i, r, a) => { const [x, y] = H.p[i]; put(450 + x, y, r, a); put(450 - x, y, r, a); };
+  for (const t of H.runs) {
   for (let i = 0; i < n; i++) {
     const age = t - at(i); if (age < 0) break;
     const heat = Math.exp(-((age / H.cool) ** 2)), young = Math.exp(-age * 5), wave = .78 + .22 * Math.sin(i * .11 - t * 3.1) * Math.sin(i * .043 + t * 1.7);
@@ -1022,10 +1024,11 @@ function heart(dt) {
   }
   if (t < H.draw) { const i = Math.min(n - 1, Math.floor(run(t / H.draw) * n)); dots(i, 13, .38);
     if (Math.random() < dt * 26) for (const s of [-1, 1]) H.bits.push({x: 450 + s * H.p[i][0], y: H.p[i][1], vx: rnd(-9, 9), vy: rnd(-20, 6), r: rnd(3, 7), life: 0, max: rnd(.8, 2.2)}); }
+  }
   H.bits = H.bits.filter(o => (o.life += dt) < o.max);
   H.bits.forEach(o => { o.x += o.vx * dt; o.y += o.vy * dt; put(o.x, o.y, o.r, .36 * Math.sin(Math.PI * Math.sqrt(o.life / o.max))); });
 }
-["mouseenter", "click"].forEach(e => por.addEventListener(e, () => { if (HEART.t < 0) HEART.t = 0; }));
+(TOUCH ? ["click"] : ["mouseenter", "click"]).forEach(e => por.addEventListener(e, () => { if (HEART.runs.every(t => t >= HEART.draw)) HEART.runs.push(0); else if (HEART.runs.some(t => t > .6 && t < HEART.draw)) HEART.next = true; }));
 function heroFrame(t) {
   HERO.raf = HERO.on ? requestAnimationFrame(heroFrame) : 0;
   const dt = Math.min(.05, (t - HERO.last) / 1000 || .016); HERO.last = t;
