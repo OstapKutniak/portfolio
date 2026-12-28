@@ -294,7 +294,7 @@ video.ctl{position:absolute!important;inset:0!important;width:100%!important;hei
 .dim.show{opacity:1}
 .peek.show .pb,.peek.show .pw{translate:0 0;opacity:1}
 .peek-title{text-align:center;margin-top:6px;font-family:var(--display);font-size:22px;color:var(--bone);text-shadow:0 2px 12px #000}
-.stage.focus .prop.hot{opacity:0;transform:none}
+.peeking .stage.focus .prop.hot{opacity:0;transform:none}
 
 /* ---------- empty sub-block (slot for upcoming renders) ---------- */
 section.chapter.empty{padding-top:1.5vh;padding-bottom:0}
@@ -395,7 +395,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   /* heroes and monsters: two in a row, names always visible */
   .troupe,.troupe.fit,.stack .troupe{--dw:calc(44vw / var(--spread,.78));--dh:calc(var(--dw) / var(--a));flex-direction:row;flex-wrap:wrap;justify-content:center;gap:44px 2vw;padding:26px 0 40px}
   .troupe-row{display:contents}
-  .dancer.fan.hot .variant{translate:calc(var(--dw)*.48*var(--j)) 0}
+  .dancer.fan.hot .variant{translate:calc(var(--dw)*.36*var(--j)) 0}
   .prop .bob{flex:none}
   .lair{--base:41vw;gap:46px 3vw;padding:26px 0 40px}
   .dancer .plaque,.beast .plaque{opacity:.7;translate:-50% 0;font-size:16px}
@@ -403,7 +403,8 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   .rooms,.rooms.pair{gap:22px}.duo .room-name{opacity:1}
   .peek-pair{justify-content:center}.peek.col .peek-pair{flex-direction:column;gap:10px}
 }
-@media (hover:none){.dim.show{pointer-events:auto}}
+@media (hover:none){.dim.show{pointer-events:auto}html,body{overflow-x:hidden;overflow-x:clip;touch-action:pan-y pinch-zoom}.intro,.chapters{overflow-x:hidden;overflow-x:clip}}
+@media (max-height:520px){.stack .troupe.line{padding-bottom:34px}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}.prop{opacity:1;translate:0 0}}
 </style>
 </head>
@@ -1060,9 +1061,12 @@ function showPeek(p, el, centered) {
   pB.playbackRate = 1; syncOn = true; sync();
   document.getElementById("pT").textContent = p.title;
   place(el, centered);
-  PK.classList.remove("show"); void PK.offsetWidth; PK.classList.add("show"); DIM.classList.add("show");
+  /* nothing opens before the picture of this very asset is there: until then the asset itself just glows on the page */
+  PK.classList.remove("show"); DIM.classList.add("show"); document.body.classList.remove("peeking");
+  pair.forEach(([v, s]) => { const f = v.parentNode; f.style.visibility = "hidden"; const im = new Image(); im.src = `assets/tt/${p.id}_${s}0.webp`;
+    im.decode().catch(() => {}).then(() => { if (turn !== peekN) return; f.style.visibility = ""; if (s === "b") { void PK.offsetWidth; PK.classList.add("show"); document.body.classList.add("peeking"); } }); });
 }
-function hidePeek() { PK.classList.remove("show"); DIM.classList.remove("show"); cur = null; syncOn = false; const n = ++peekN; pB.pause(); pW.pause();
+function hidePeek() { document.body.classList.remove("peeking"); PK.classList.remove("show"); DIM.classList.remove("show"); cur = null; syncOn = false; const n = ++peekN; pB.pause(); pW.pause();
   document.querySelectorAll(".prop.hot").forEach(e => { e.classList.remove("hot"); e.closest(".stage").classList.remove("focus"); });
   if (LOCAL) setTimeout(() => { if (n === peekN) [pB, pW].forEach(v => { if (v.src && !v.src.startsWith("blob:")) { v.removeAttribute("src"); v.load(); } }); }, 350); }
 let peekY = 0;
@@ -1109,12 +1113,13 @@ CLIPS.forEach(v => {
 const hungry = v => v.networkState === 2 && v.readyState < 4;
 function ahead() {
   if (!AHEAD) return;
-  TTQ.length = 0; if (active) active.querySelectorAll(".prop").forEach(el => { TTQ.push(...el._tt.filter(u => !HAVE.has(u))); if (!el._pre) { el._pre = 1; el._ps.forEach(u => { new Image().src = u; }); } });
+  TTQ.length = 0; if (active) active.querySelectorAll(".prop").forEach(el => { TTQ.push(...el._tt.filter(u => !HAVE.has(u))); });
   more();
 }
 function more() {
   if (!AHEAD || JOBS.size > 1) return;
   if (CLIPS.some(v => v._stream && v._want && hungry(v)) || (cur && (hungry(pB) || hungry(pW)))) { clearTimeout(retry); retry = setTimeout(more, 300); return; }
+  if (active) active.querySelectorAll(".prop").forEach(el => { if (!el._pre) { el._pre = 1; el._ps.forEach(u => { const i = new Image(); i.fetchPriority = "low"; i.src = u; }); } });
   const y = v => { const r = (v._box || v).getBoundingClientRect(); return r.top > -innerHeight ? Math.max(0, r.top) : 1e5 - r.top; };
   const left = CLIPS.filter(v => !v._src && !HAVE.has(v._url) && !JOBS.has(v._url) && !v._bad), v = left.length ? left.reduce((a, b) => y(b) < y(a) ? b : a) : null;
   while (TTQ.length && (HAVE.has(TTQ[0]) || JOBS.has(TTQ[0]))) TTQ.shift();
