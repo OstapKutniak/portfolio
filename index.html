@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Ostap Kutniak · 3D Artist</title>
+<link rel="icon" href="data:,"><title>Ostap Kutniak · 3D Artist</title>
 <link href="assets/fonts/fonts.css" rel="stylesheet">
 <style>
 :root{
@@ -541,7 +541,7 @@ function nextStart() {
   starts.sort((a, b) => dist(b) - dist(a));             /* nearest to the viewport first */
   const v = starts.pop(); if (!v) return;
   if (!v._on && !v._warm) return nextStart();
-  if (LOCAL && !v._src) { v._load(v._on).then(() => { if (!starts.includes(v)) starts.push(v); nextStart(); }, () => {}); return nextStart(); }
+  if (LOCAL && !v._src && !v._on && !HAVE.has(v._url)) return nextStart();      /* only woken up once it is in memory */
   starting = true; let n = 0, done = false;
   const end = () => { if (done) return; done = true; clearTimeout(tm); starting = false; if (v._warm) { v._warm = false; if (!v._on) v.pause(); } nextStart(); };
   const tm = setTimeout(end, 700);
@@ -1048,56 +1048,77 @@ function showPeek(p, el, centered) {
   else if (sv && sv.duration && !tt.sweep) f = (Math.round(sv.currentTime / sv.duration * n) + (tt.s1 || 0)) % n;   /* continue the spin where the page video is */
   sizePeek(p, el); PK.classList.toggle("solo", !!tt.nowire);
   const t0 = f / (tt.fps || TT_FPS), turn = ++peekN; peekY = scrollY;
-  (tt.nowire ? [[pB, "b"]] : [[pB, "b"], [pW, "w"]]).forEach(([v, s]) => {
+  const pair = tt.nowire ? [[pB, "b"]] : [[pB, "b"], [pW, "w"]], ready = [];
+  pair.forEach(([v, s]) => {
     const u = clip(`tt/${p.id}_${s}`), ps = `assets/tt/${p.id}_${s}0.webp`;
     if (STACK) v._canvas._poster(ps); else v.poster = ps;
-    const go = () => { if (turn !== peekN) return; v.currentTime = t0; v.play().catch(() => {}); };   /* a late answer for an asset the mouse has already left is ignored */
-    const put = src => { if (turn !== peekN) return; v.src = src; v.preload = "auto"; v.addEventListener("loadedmetadata", go, {once: true}); if (STACK) v.play().catch(() => {}); };   /* iOS: the start must belong to the tap */
-    if (!LOCAL || HAVE.has(u)) put(HAVE.get(u) || u); else { v.removeAttribute("src"); v.load(); get(u, true).then(o => { trim(); put(o); }, () => {}); } });
+    const put = src => { if (turn !== peekN) return; v.src = src; v.preload = "auto"; v.addEventListener("loadedmetadata", () => { if (turn === peekN) v.currentTime = t0; }, {once: true}); };
+    if (STACK) { put(u); v.play().catch(() => {}); return; }          /* iOS: the start must belong to the tap */
+    ready.push(new Promise(ok => { const f = () => { if (v.readyState >= 3 && !v.seeking) { ["canplay", "seeked"].forEach(e => v.removeEventListener(e, f)); ok(); } }; ["canplay", "seeked"].forEach(e => v.addEventListener(e, f)); }));
+    const o = LOCAL ? source(u) : u; if (o.then) { v.removeAttribute("src"); v.load(); o.then(put); } else put(o); });
+  if (!STACK) Promise.all(ready).then(() => { if (turn === peekN) pair.forEach(([v]) => v.play().catch(() => {})); });   /* both halves start together */
   pB.playbackRate = 1; syncOn = true; sync();
   document.getElementById("pT").textContent = p.title;
   place(el, centered);
   PK.classList.remove("show"); void PK.offsetWidth; PK.classList.add("show"); DIM.classList.add("show");
 }
-function hidePeek() { PK.classList.remove("show"); DIM.classList.remove("show"); cur = null; syncOn = false; peekN++; pB.pause(); pW.pause(); }
+function hidePeek() { PK.classList.remove("show"); DIM.classList.remove("show"); cur = null; syncOn = false; const n = ++peekN; pB.pause(); pW.pause();
+  document.querySelectorAll(".prop.hot").forEach(e => { e.classList.remove("hot"); e.closest(".stage").classList.remove("focus"); });
+  if (LOCAL) setTimeout(() => { if (n === peekN) [pB, pW].forEach(v => { if (v.src && !v.src.startsWith("blob:")) { v.removeAttribute("src"); v.load(); } }); }, 350); }
 let peekY = 0;
 if (TOUCH) { DIM.style.touchAction = "manipulation"; DIM.addEventListener("click", hidePeek); }
 addEventListener("scroll", () => { if (cur && (!TOUCH || Math.abs(scrollY - peekY) > 40)) hidePeek(); }, {passive:true});
 
-/* Clips are fetched whole and played from memory. A paused half-loaded <video> keeps its connection busy, the browser
-   allows only a few of those, and everything after them waits: that is why assets used to appear so late.
-   What is needed now goes first; in the quiet moments the next blocks and the previews of this block are fetched ahead. */
+/* A paused half-loaded <video> keeps its connection busy, the browser allows only a few of those and everything after
+   them waits: that is why assets used to appear so late. So only the block on screen streams; a clip that goes to rest
+   half-loaded lets its connection go, and in the quiet moments the next blocks and the previews of this block are
+   fetched whole and then play from memory. */
 const AHEAD = LOCAL && !TOUCH && !(navigator.connection && navigator.connection.saveData), JOBS = new Map(), TTQ = [];
 const CLIPS = LOCAL ? [...Object.values(SHEETS).map(s => s.video), ...document.querySelectorAll(".beast video,.room video,video.spin,video.dance")] : [];
-let urgent = 0;
-function get(u, now) {
-  if (HAVE.has(u)) return Promise.resolve(HAVE.get(u));
-  if (now) JOBS.forEach((j, k) => { if (!j.now && k !== u) j.stop.abort(); });       /* background downloads step aside */
-  let j = JOBS.get(u); if (j) { if (now && !j.now) { j.now = true; urgent++; } return j.p; }
-  j = {stop: new AbortController(), now: !!now}; if (now) urgent++; JOBS.set(u, j);
-  j.p = fetch(u, {signal: j.stop.signal, priority: now ? "high" : "low"}).then(a => a.ok ? a.blob() : Promise.reject(new Error(a.status + " " + u))).then(b => { const o = URL.createObjectURL(b); HAVE.set(u, o); return o; })
-    .finally(() => { JOBS.delete(u); if (j.now) urgent--; setTimeout(more, 0); });
-  return j.p;
+let retry = 0;
+function get(u) {
+  const j = {stop: new AbortController(), part: 0};
+  j.p = fetch(u, {signal: j.stop.signal, priority: "low"}).then(async a => {
+    if (!a.ok) throw new Error(a.status + " " + u);
+    const all = +a.headers.get("content-length") || 1e9, rd = a.body.getReader(), bits = []; let n = 0;
+    for (;;) { const {done, value} = await rd.read(); if (done) break; bits.push(value); n += value.length; j.part = n / all; }
+    const o = URL.createObjectURL(new Blob(bits, {type: "video/webm"})); HAVE.set(u, o); return o;
+  }).finally(() => { JOBS.delete(u); setTimeout(more, 0); });
+  JOBS.set(u, j); return j.p;
+}
+/* needed right now: from memory, or the rest of a download that is nearly done, or a stream (background downloads step aside) */
+function source(u) {
+  if (HAVE.has(u)) return HAVE.get(u);
+  const j = JOBS.get(u), near = j && j.part > .6;
+  JOBS.forEach(x => { if (x !== j || !near) x.stop.abort(); });
+  return near ? j.p.catch(() => u) : u;
 }
 CLIPS.forEach(v => {
   v._url = v.src; v.removeAttribute("src");
   const play = v.play.bind(v), pause = v.pause.bind(v);
-  v._load = now => v._src ? Promise.resolve() : get(v._url, now).then(o => { if (!v._src) { v._src = true; v.src = o; } });
-  v.play = () => { v._want = true; if (v._src) return play();
-    return v._load(true).then(() => { if (v._room && !(v._vis && isLive(v))) { v._played = false; v._want = false; } return v._want ? play() : new Promise(() => {}); }); };
-  v.pause = () => { v._want = false; pause(); };
+  const rest = () => { if (v._want || !v._stream) return; const b = v.buffered;
+    if (b.length && b.start(0) < .1 && b.end(0) > v.duration - .3) return;
+    if (v._room && v._vis) return setTimeout(rest, 1000);
+    v._src = v._stream = v._played = false; v.removeAttribute("src"); v.load(); };
+  v._load = async () => { if (v._src) return; const s = await source(v._url); if (v._src) return; v._src = true; v._stream = s === v._url; v.src = s; };
+  v.play = async () => { v._want = true; if (!v._src) await v._load();
+    if (v._room && !(v._vis && isLive(v))) v._want = v._played = false;
+    if (!v._want) { setTimeout(rest, 400); return new Promise(() => {}); } return play(); };
+  v.pause = () => { v._want = false; pause(); if (v._stream) setTimeout(rest, 400); };
 });
+const hungry = v => v.networkState === 2 && v.readyState < 4;
 function ahead() {
   if (!AHEAD) return;
   TTQ.length = 0; if (active) active.querySelectorAll(".prop").forEach(el => { TTQ.push(...el._tt.filter(u => !HAVE.has(u))); if (!el._pre) { el._pre = 1; el._ps.forEach(u => { new Image().src = u; }); } });
   more();
 }
 function more() {
-  if (!AHEAD || urgent || JOBS.size > 1) return;
+  if (!AHEAD || JOBS.size > 1) return;
+  if (CLIPS.some(v => v._stream && v._want && hungry(v)) || (cur && (hungry(pB) || hungry(pW)))) { clearTimeout(retry); retry = setTimeout(more, 300); return; }
   const y = v => { const r = (v._box || v).getBoundingClientRect(); return r.top > -innerHeight ? Math.max(0, r.top) : 1e5 - r.top; };
-  const left = CLIPS.filter(v => !HAVE.has(v._url) && !JOBS.has(v._url) && !v._bad), v = left.length ? left.reduce((a, b) => y(b) < y(a) ? b : a) : null;
+  const left = CLIPS.filter(v => !v._src && !HAVE.has(v._url) && !JOBS.has(v._url) && !v._bad), v = left.length ? left.reduce((a, b) => y(b) < y(a) ? b : a) : null;
   while (TTQ.length && (HAVE.has(TTQ[0]) || JOBS.has(TTQ[0]))) TTQ.shift();
-  if (v && (y(v) < innerHeight * 4 || !TTQ.length)) get(v._url).catch(e => { if (e.name !== "AbortError") v._bad = true; });
+  if (v && (y(v) < innerHeight * 3 || !TTQ.length)) get(v._url).then(() => { if (v._warm && !starts.includes(v)) { starts.push(v); nextStart(); } }, e => { if (e.name !== "AbortError") v._bad = true; });
   else if (TTQ.length) { const u = TTQ.shift(); get(u).then(trim, e => { if (e.name === "AbortError") TTQ.push(u); }); }
   else return;
   more();
