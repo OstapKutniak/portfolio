@@ -145,7 +145,7 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
 .room:hover{scale:1.03}
 .room-name{text-align:center;margin-top:6px;font-family:var(--display);font-size:20px;color:var(--bone-dim);transition:color .3s,opacity .3s}
 .room:hover .room-name{color:var(--bone)}
-.duo .room-name{opacity:0}.duo .room:hover .room-name{opacity:1}
+.duo .room-name{opacity:0}.duo .room-name.always{opacity:1}.room-name small{display:block;margin-top:2px;font-family:var(--serif);font-style:italic;font-size:17px;line-height:1.25;color:var(--bone-dim);text-wrap:balance}.duo .room:hover .room-name{opacity:1}
 .rooms.pair{grid-template-columns:repeat(2,1fr);max-width:min(1640px,170vh)}
 @media (max-width:760px){.rooms,.rooms.pair{grid-template-columns:1fr}}
 .group-label{text-align:center;font-family:var(--display);font-size:clamp(16px,1.4vw,21px);letter-spacing:.18em;text-transform:uppercase;color:var(--amber);opacity:.75;margin-top:4vh}
@@ -247,9 +247,13 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
 .duo .room :is(video,canvas){filter:none;-webkit-mask-image:none;mask-image:none}
 /* the props in one column on the left, the scene on the right */
 .duo.flip{grid-template-columns:clamp(190px,18.3vw,352px) minmax(0,1fr);max-width:1640px;gap:0}
-.duo.flip .stage{--h:min(20vh,12vw);row-gap:3.4vh;padding:2vh 0 3vh;justify-content:flex-end}
+.duo.flip .stage{--h:min(20vh,12vw);row-gap:1.1vh;padding:5vh 0 2vh;justify-content:flex-end}
 .duo.flip .room :is(video,canvas){-webkit-mask-image:linear-gradient(transparent,#000 5%,#000 86%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 93%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 5%,#000 86%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 93%,transparent);mask-composite:intersect}
-@media (max-width:1000px){.duo,.duo.flip{grid-template-columns:1fr}}
+/* two characters, three rows of three props under them, the room on the right: one screen */
+.duo.cast{grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:1vw;max-width:min(1640px,178vh)}
+@media (min-width:1000px){.duo.cast{--u:min(1vh,.56vw)}.duo.cast .stack .lair{--base:calc(var(--u)*22);gap:0 calc(var(--u)*4);flex-wrap:nowrap}
+.duo.cast .stack .stage{--h:calc(var(--u)*10.6);display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:calc(var(--u)*2.6) 0;padding:calc(var(--u)*3) 0 0}.duo.cast .stage .row-break{display:none}}
+@media (max-width:1000px){.duo,.duo.flip,.duo.cast{grid-template-columns:1fr}}
 /* two characters and two rows of props on one screen */
 .stack .lair{padding:0;gap:0 7vw}.stack .stage{padding:3vh 0 2vh;row-gap:3.4vh}
 @media (min-width:1000px){.stack .lair{--base:min(27vh,21vw)}.stack .stage{--h:min(11.4vh,9.6vw);column-gap:clamp(30px,4.4vw,84px)}}
@@ -571,7 +575,7 @@ function warm(v) { if (v._warmed || v._on) return; v._warmed = v._warm = true; i
 function setOn(v, on) { if (v._on === on) return; v._on = on; if (on && v._warmed && !v._warm && v.readyState >= 3) v.play().catch(() => {}); else if (on) { if (!starts.includes(v)) starts.push(v); queueMicrotask(nextStart); } else v.pause(); }
 /* Only the block nearest to the middle of the screen plays. The others rest: dim, frozen on their last frame,
    already loaded when they are close. */
-const IN = ":not(.duo *):not(.stack *)", BLOCK = `.duo,.stack,.stage${IN},.troupe${IN},.lair${IN},.rooms${IN}`; let active = null, pointed = null, settle = 0;
+const IN = ":not(.duo *):not(.stack *)", BLOCK = `.duo,.stack:not(.duo *),.stage${IN},.troupe${IN},.lair${IN},.rooms${IN}`; let active = null, pointed = null, settle = 0;
 const isLive = el => !!active && active.contains(el);
 const plain = new Set();
 const vidIO = new IntersectionObserver(es => es.forEach(e => { const v = e.target; v._near = e.isIntersecting; setOn(v, v._near && isLive(v)); if (v._near) warm(v); else v._warmed = false; }), {rootMargin: "900px 0px"});
@@ -803,7 +807,7 @@ const PROJECTS = {
           {id:"st_rock_01", inScene:1, title:"Rock"},
           {id:"st_tree_stump", inScene:1, title:"Tree Stump"}].filter(p => !(VID.st_camp && (p.inScene || p.id === "st_compass"))).flatMap(p => VID.st_camp && p.id === "st_axe" ? [{id:"st_compass", title:"Compass"}, p] : [p])}] },
     { id:"ap-wizard",  title:"Last Wizard",      size:1.25, props:[], parts:[
-        {stack:1, lair:[{id:"lw_hero",name:"Wizard",soft:1},{id:"lw_knight",name:"Knight",k:1.3}], rows:[5,5], props:[
+        {stack:1, lair:[{id:"lw_hero",name:"Wizard",soft:1},{id:"lw_knight",name:"Knight",k:1.3}], ...(VID.lw_room ? {rows:[3,3,3], scene:["lw_room","Castle Bedroom","","","збірка кімнати моя, асети мої частково; командна робота з&nbsp;Пашею і&nbsp;Дімою"]} : {rows:[5,4]}), props:[
           {id:"lw_crystalorb", title:"Crystal Orb"},
           {id:"lw_folio", title:"Folio"},
           {id:"lw_dragonegg", title:"Dragon Egg"},
@@ -812,7 +816,7 @@ const PROJECTS = {
           {id:"lw_window", title:"Gothic Window"},
           {id:"lw_table", title:"Table"},
           {id:"lw_rug", title:"Red Carpet"},
-          {id:"lw_debris", title:"Rubble Pile"}, {id:"lw_stairs", title:"Wooden Stairs"}]}] },
+          {id:"lw_stairs", title:"Wooden Stairs"}]}] },
   ],
 };
 const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X"];
@@ -865,7 +869,8 @@ document.querySelectorAll(".chapters").forEach(mount => {
       if (g.four === undefined) return k.slice(-4).forEach(e => e.classList.add("four"));
       const a = g.four * 3; k.forEach((e, i) => e.style.setProperty("--o", i * 2)); k[n - 1].style.setProperty("--o", (a + 2) * 2 + 1); [k[a], k[a+1], k[a+2], k[n-1]].forEach(e => e.classList.add("four")); }); }
     if (g.scene || g.stack) {          /* two parts that live as one block */
-      const box = document.createElement("div"); box.className = g.scene ? "duo" + (g.flip ? " flip" : "") : "stack";
+      const box = document.createElement("div"); box.className = g.scene ? "duo" + (g.flip ? " flip" : "") + (g.lair ? " cast" : "") : "stack";
+      if (g.scene && g.lair) { const l = document.createElement("div"); l.className = "stack"; l.append(makeLair(g.lair), stage); box.append(l, makeRooms([g.scene])); body.appendChild(box); return; }   /* characters over the props, the scene on the right */
       if (g.stack) box.appendChild(g.troupe ? makeTroupe(g.troupe, g.spread) : makeLair(g.lair)); if (g.scene && g.note) { const l = document.createElement("div"); l.appendChild(stage); const n = document.createElement("p"); n.className = "rooms-note"; n.innerHTML = g.note; l.appendChild(n); box.appendChild(l); } else box.appendChild(stage); if (g.scene) box.appendChild(makeRooms([g.scene]));
       if (g.anims) { const tr = makeTroupe(g.anims.troupe, g.anims.spread); tr.classList.add("cap", "line"); box.classList.add("rows3"); box.appendChild(tr); }
       if (g.note && !g.scene) { const n = document.createElement("p"); n.className = "rooms-note"; n.innerHTML = g.note; box.appendChild(n); }
@@ -950,10 +955,10 @@ function makeRooms(list) {
   const t = document.createElement("div"); t.className = "rooms";
   const playIO = new IntersectionObserver(es => es.forEach(e => { e.target._vis = e.isIntersecting; e.target._room(); }), {threshold: .45});
   const loadIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.preload = "auto"; loadIO.unobserve(e.target); } }), {rootMargin: "900px 0px"});
-  list.forEach(([key, name, grade, dy]) => {
+  list.forEach(([key, name, grade, dy, credit]) => {
     const vi = VID[key]; if (!vi) return;
     const d = document.createElement("div"); d.className = "room";
-    d.innerHTML = `<video muted playsinline preload="none" style="aspect-ratio:${vi.w}/${vi.h}${grade ? ";filter:" + grade : ""}${dy ? ";translate:0 " + dy : ""}" src="${clip("vid/" + key)}" aria-label="${name}"></video><div class="room-name">${name}</div>`;
+    d.innerHTML = `<video muted playsinline preload="none" style="aspect-ratio:${vi.w}/${vi.h}${grade ? ";filter:" + grade : ""}${dy ? ";translate:0 " + dy : ""}" src="${clip("vid/" + key)}" aria-label="${name}"></video><div class="room-name${credit ? " always" : ""}">${name}${credit ? `<small>(${credit})</small>` : ""}</div>`;
     const v = d.querySelector("video"); if (STACK) standIn(v); const again = () => { if (v.paused || v.ended || (v._loop && v.currentTime >= v._loop)) { v._played = true; v.currentTime = 0; v.play().catch(() => {}); } };
     d.addEventListener("mouseenter", () => !TOUCH && v._played && again());
     d.addEventListener("click", again);
