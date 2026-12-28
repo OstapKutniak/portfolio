@@ -204,11 +204,11 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
 .dancer .variant .plaque{opacity:0}.dancer.fan.hot .variant .plaque{opacity:1;translate:-50% 0}
 /* six on one screen: three up with the Kraken in the middle, three down with the Parrot on its stand under it */
 @media (min-width:1000px){
-  .lair.quint{--base:min(33vh,18vw);display:grid;grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:repeat(4,1fr);gap:0;height:calc(100vh - 180px);min-height:540px;width:min(98vh,64vw);max-width:none;padding:0 0 3vh;align-items:center;justify-items:center}
+  .lair.quint{--base:min(33vh,18vw);display:grid;grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:repeat(4,minmax(0,1fr));gap:0;height:calc(100vh - 180px);min-height:540px;width:min(98vh,64vw);max-width:none;padding:0 0 3vh;align-items:center;justify-items:center}
   .lair.quint .beast:nth-child(1){grid-area:1/1/3/2}
   .lair.quint .beast:nth-child(2){grid-area:1/3/3/4}
   .lair.quint .beast:nth-child(3){grid-area:1/2/3/3;--base:min(33vh,18.5vw)}
-  .lair.quint .beast:nth-child(6){grid-area:3/2/5/3;align-self:end;--base:min(36vh,19.5vw)}
+  .lair.quint .beast:nth-child(6){grid-area:3/2/5/3;align-self:end;--base:min(51vh,27.5vw)}
   .lair.quint .beast:nth-child(4){grid-area:3/1/5/2;--base:min(38vh,20.5vw)}
   .lair.quint .beast:nth-child(5){grid-area:3/3/5/4;--base:min(36vh,19.5vw)}
 }
@@ -224,6 +224,11 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
 .beast.lit.hot .fx{filter:brightness(1.12)}
 .beast .plaque{bottom:auto;top:calc(100% + 2px);translate:-50% -8px}
 .lair.quint .beast:nth-child(n+4) .plaque{top:calc(100% - 2px)}
+/* the parrot: the top of the clip is empty room for its raised wings, so only the bird and the stick catch the mouse; the stick melts away, so no shadow */
+.lair.quint .beast:nth-child(6){pointer-events:none}
+.lair.quint .beast:nth-child(6)::before{display:none}
+.lair.quint .beast:nth-child(6)::after{content:"";position:absolute;inset:27% 12% 0;pointer-events:auto}
+.lair.quint .beast:nth-child(6) .fx{left:7%;right:-7%}
 .beast.hot .plaque{opacity:1;translate:-50% 0}
 
 /* names appear on hover; only the Roguelite animations keep them always (assets get their name in the hover preview) */
@@ -413,7 +418,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   .troupe.fanned .dancer:not(.hot){opacity:.4}.troupe.fanned .fan.hot ~ .dancer:is(:nth-child(3),:nth-child(4)){opacity:0}
   .prop .bob{flex:none}
   .lair{--base:41vw;gap:46px 3vw;padding:26px 0 40px}
-  .beast{--bw:min(calc(var(--base) * var(--m,1) * sqrt(var(--a))),var(--cap,44vw));--bh:calc(var(--bw) / var(--a));flex:none}.lair.quint .beast:nth-child(3){--cap:54vw;order:1}.lair.quint .beast:nth-child(6){--cap:33vw;order:1}.lair.quint .beast:is(:nth-child(4),:nth-child(5)){order:2}
+  .beast{--bw:min(calc(var(--base) * var(--m,1) * sqrt(var(--a))),var(--cap,44vw));--bh:calc(var(--bw) / var(--a));flex:none}.lair.quint .beast:nth-child(3){--cap:50vw;order:1}.lair.quint .beast:nth-child(6){--cap:44vw;--base:60vw;margin:-9vw -5vw 0;order:1}.lair.quint .beast:is(:nth-child(4),:nth-child(5)){order:2}
   .dancer .plaque,.beast .plaque{opacity:.7;translate:-50% 0;font-size:16px}
   .stack .lair{--base:32vw;gap:40px 3vw}
   .rooms,.rooms.pair{gap:22px}.duo .room-name{opacity:1}
