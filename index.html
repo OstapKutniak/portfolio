@@ -79,9 +79,7 @@ nav .links{display:flex;gap:28px}
 /* portrait: cut-out on alpha, lights up like the props */
 .portrait{justify-self:center;width:min(100%,330px);position:relative;transform-origin:50% 100%;
   transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-.portrait img{display:block;width:100%;height:auto;filter:brightness(.82) saturate(.9);transition:filter .5s;
-  -webkit-mask-image:linear-gradient(#000 64%, transparent 96%), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-  -webkit-mask-composite:source-in;mask-image:linear-gradient(#000 64%, transparent 96%), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);mask-composite:intersect}
+.portrait img{display:block;width:100%;height:auto;filter:brightness(.82) saturate(.9);transition:filter .5s}
 .portrait{filter:drop-shadow(0 30px 40px rgba(0,0,0,.5));transition:transform .5s cubic-bezier(.2,.8,.2,1), filter .5s}
 .portrait:hover{transform:scale(1.06);filter:drop-shadow(0 0 2px rgba(255,214,150,.55)) drop-shadow(0 0 34px rgba(255,170,80,.4))}
 .portrait:hover img{filter:brightness(1.04) saturate(1)}
@@ -448,7 +446,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   <div class="hero">
     <canvas class="hero-air" id="air" width="900" height="900" aria-hidden="true"></canvas>
     <figure class="portrait" id="portrait">
-      <img src="assets/ostap_cut.webp" alt="Остап Кутняк">
+      <img src="assets/ostap_heart.webp" alt="Остап Кутняк">
     </figure>
   </div>
 </header>
@@ -497,11 +495,12 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
    and each asset is a canvas showing its own strip, so a row costs one decoder start.
    Clips start well before they scroll in, one after another, so nobody sees a start. */
 const VID = window.VID || {}, ATLAS = window.ATLAS || {}, SHEETS = {};
-/* Safari (iPhone, Mac) ignores the alpha of WebM. It gets H.264 twins from assets/ios (tools/build_ios.py):
-   colour on top, alpha below; one small WebGL pass joins them. ?alpha=stack turns the same path on in any browser. */
-const STACK = (navigator.vendor === "Apple Computer, Inc." || /[?&]alpha=stack/.test(location.search)) && "requestVideoFrameCallback" in HTMLVideoElement.prototype;
-const LOCAL = !STACK && /^http/.test(location.protocol), HAVE = new Map();
-const clip = f => STACK ? `assets/ios/${f}.mp4` : `assets/${f}.webm`;
+/* Safari (iPhone, Mac) ignores the alpha of WebM. It gets H.264 twins from assets/ios (tools/build_ios.py): colour on top,
+   alpha below; one small WebGL pass joins them. ?alpha=stack turns the same path on in any browser. Everybody else plays
+   assets/web, lighter copies of the WebM (tools/build_web.py); the native alpha is smoother there than the WebGL way. */
+const APPLE = navigator.vendor === "Apple Computer, Inc." || /[?&]alpha=stack/.test(location.search), HTTP = /^http/.test(location.protocol);
+const STACK = APPLE && "requestVideoFrameCallback" in HTMLVideoElement.prototype, LOCAL = HTTP && !APPLE, HAVE = new Map();
+const clip = f => STACK ? `assets/ios/${f}.mp4` : `assets/web/${f}.webm`;
 let GL = null;
 function glStart() {
   const c = document.createElement("canvas"), g = c.getContext("webgl", {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, preserveDrawingBuffer: true}); if (!g) return null;
@@ -534,7 +533,7 @@ function standIn(v, poster) {
   v.requestVideoFrameCallback(tick); return c;
 }
 /* an iPhone in Low Power Mode refuses to start videos by itself; the first touch is allowed to */
-if (STACK) addEventListener("touchend", () => document.querySelectorAll("video").forEach(v => { if (v._room) v._room(); else if (v.paused && (v._on || (cur && (v === pB || (v === pW && !PK.classList.contains("solo")))))) v.play().catch(() => {}); }), {passive: true});
+if (APPLE) addEventListener("touchend", () => document.querySelectorAll("video").forEach(v => { if (v._room) v._room(); else if (v.paused && (v._on || (cur && (v === pB || (v === pW && !PK.classList.contains("solo")))))) v.play().catch(() => {}); }), {passive: true});
 const starts = []; let starting = false;
 function nextStart() {
   if (starting) return;
@@ -542,7 +541,10 @@ function nextStart() {
   starts.sort((a, b) => dist(b) - dist(a));             /* nearest to the viewport first */
   const v = starts.pop(); if (!v) return;
   if (!v._on && !v._warm) return nextStart();
-  if (LOCAL && !v._src && !v._on && !HAVE.has(v._url)) return nextStart();      /* only woken up once it is in memory */
+  if (LOCAL && !v._src && !HAVE.has(v._url)) {          /* not here yet: on screen it streams at once, nobody waits in line for the network */
+    if (v._on) { v._warm = false; v.preload = "auto"; v.play().catch(() => {}); }
+    return nextStart();
+  }
   starting = true; let n = 0, done = false;
   const end = () => { if (done) return; done = true; clearTimeout(tm); starting = false; if (v._warm) { v._warm = false; if (!v._on) v.pause(); } nextStart(); };
   const tm = setTimeout(end, 700);
@@ -607,12 +609,14 @@ function sheet(name) {
   v.requestVideoFrameCallback(tick);
   return s;
 }
+/* stills load two screens ahead, not all at once: at the start the line is needed for what is on screen */
+const stillIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const c = e.target; if (!c._drawn) c.style.background = c._still; stillIO.unobserve(c); } }), {rootMargin: "2200px 0px"});
 /* a looping clip: a strip of its row's video, or a plain <video> when it has no row */
 function loopEl(key, cls, label, rate) {
   const r = ATLAS[key]; let el;
   if (r && HTMLVideoElement.prototype.requestVideoFrameCallback) {
     el = document.createElement("canvas"); el.width = r.w; el.height = r.h; el._r = r; el._cx = el.getContext("2d");
-    el.style.background = `url(assets/vid/${key}.webp) 0 0/100% 100% no-repeat`;
+    el._still = `url(assets/vid/${key}.webp) 0 0/100% 100% no-repeat`; stillIO.observe(el);
     el._sheet = sheet(r.v); el._sheet.cells.push(el); el._sheet.video._box = el._sheet.cells[0]; el._clock = el._sheet.video;
     nearIO.observe(el); seenIO.observe(el);
   } else {
@@ -970,6 +974,29 @@ const ember = o => Object.assign(o, {x: rnd(180, 720), y: rnd(560, 840), v: rnd(
 const embers = Array.from({length: 34}, () => { const o = ember({}); o.life = rnd(0, o.max); o.y -= o.v * o.life; return o; });
 const dot = stops => { const m = document.createElement("canvas"); m.width = m.height = 128; const c = m.getContext("2d"), g = c.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(([o, k]) => g.addColorStop(o, k)); c.fillStyle = g; c.fillRect(0, 0, 128, 128); return m; };
 const spark = dot([[0, "rgba(255,236,200,1)"], [.1, "rgba(255,190,105,.95)"], [.24, "rgba(255,140,55,.28)"], [.55, "rgba(255,120,40,.07)"], [1, "rgba(255,120,40,0)"]]);
+/* two sparks leave from behind the shoulders and draw a heart that meets below; the trail glows like the embers, sheds a few,
+   and cools with time, so the top is already going out when the sparks meet. Barely visible on purpose (HEART.a). Starts when the mouse comes to the portrait (a tap on a phone). */
+const HEART = {a: .15, draw: 2.8, cool: 2.7, t: -1, p: [], bits: []};
+{ const B = (a, b, c, d) => u => [0, 1].map(i => a[i] * (1-u)**3 + 3 * b[i] * u * (1-u)**2 + 3 * c[i] * u*u * (1-u) + d[i] * u**3), raw = [];
+  for (const f of [B([48,492], [70,412], [200,404], [200,518]), B([200,518], [200,606], [62,652], [0,732])]) for (let i = 0; i < 300; i++) raw.push(f(i / 300));
+  let d = 0, next = 0; raw.forEach((q, i) => { if (i) d += Math.hypot(q[0] - raw[i-1][0], q[1] - raw[i-1][1]); if (d >= next) { HEART.p.push(q); next += 1.6; } }); }
+function heart(dt) {
+  const H = HEART, n = H.p.length; if (H.t < 0) return; const t = H.t += dt;
+  if (t > H.draw + H.cool * 2.2) { H.t = -1; H.bits.length = 0; return; }
+  const run = x => x * x * (3 - 2 * x), at = i => { let x = i / n; x = .5 - Math.sin(Math.asin(1 - 2 * x) / 3); return x * H.draw; };   /* when the spark passes point i */
+  const put = (x, y, r, a) => { if (a > .004) { ax.globalAlpha = Math.min(1, a); ax.drawImage(spark, x - r, y - r, r * 2, r * 2); } };
+  const dots = (i, r, a) => { const [x, y] = H.p[i]; put(450 + x, y, r, a); put(450 - x, y, r, a); };
+  for (let i = 0; i < n; i++) {
+    const age = t - at(i); if (age < 0) break;
+    const heat = Math.exp(-((age / H.cool) ** 2)), young = Math.exp(-age * 5), wave = .78 + .22 * Math.sin(i * .11 - t * 3.1) * Math.sin(i * .043 + t * 1.7);
+    dots(i, 5 + 5 * young, H.a * heat * wave * (.75 + 1.1 * young) * Math.min(1, i / 30));
+  }
+  if (t < H.draw) { const i = Math.min(n - 1, Math.floor(run(t / H.draw) * n)); dots(i, 13, .38);
+    if (Math.random() < dt * 26) for (const s of [-1, 1]) H.bits.push({x: 450 + s * H.p[i][0], y: H.p[i][1], vx: rnd(-9, 9), vy: rnd(-20, 6), r: rnd(3, 7), life: 0, max: rnd(.8, 2.2)}); }
+  H.bits = H.bits.filter(o => (o.life += dt) < o.max);
+  H.bits.forEach(o => { o.x += o.vx * dt; o.y += o.vy * dt; put(o.x, o.y, o.r, .36 * Math.sin(Math.PI * Math.sqrt(o.life / o.max))); });
+}
+["mouseenter", "click"].forEach(e => por.addEventListener(e, () => { if (HEART.t < 0) HEART.t = 0; }));
 function heroFrame(t) {
   HERO.raf = HERO.on ? requestAnimationFrame(heroFrame) : 0;
   const dt = Math.min(.05, (t - HERO.last) / 1000 || .016); HERO.last = t;
@@ -987,6 +1014,7 @@ function heroFrame(t) {
     o.y -= o.v * dt; const x = o.x + Math.sin(s * .9 + o.ph) * 22, f = Math.sin(Math.PI * o.life / o.max) * (.65 + .35 * Math.sin(s * 5 + o.ph));
     ax.globalAlpha = Math.max(0, f); ax.drawImage(spark, x - o.r * 7, o.y - o.r * 7, o.r * 14, o.r * 14);
   });
+  heart(dt);
   ax.globalCompositeOperation = "source-over"; ax.globalAlpha = 1;
 }
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) new IntersectionObserver(es => {
@@ -1054,10 +1082,10 @@ function showPeek(p, el, centered) {
     const u = clip(`tt/${p.id}_${s}`), ps = `assets/tt/${p.id}_${s}0.webp`;
     if (STACK) v._canvas._poster(ps); else v.poster = ps;
     const put = src => { if (turn !== peekN) return; v.src = src; v.preload = "auto"; v.addEventListener("loadedmetadata", () => { if (turn === peekN) v.currentTime = t0; }, {once: true}); };
-    if (STACK) { put(u); v.play().catch(() => {}); return; }          /* iOS: the start must belong to the tap */
+    if (APPLE) { put(u); v.play().catch(() => {}); return; }          /* iOS: the start must belong to the tap */
     ready.push(new Promise(ok => { const f = () => { if (v.readyState >= 3 && !v.seeking) { ["canplay", "seeked"].forEach(e => v.removeEventListener(e, f)); ok(); } }; ["canplay", "seeked"].forEach(e => v.addEventListener(e, f)); }));
     const o = LOCAL ? source(u) : u; if (o.then) { v.removeAttribute("src"); v.load(); o.then(put); } else put(o); });
-  if (!STACK) Promise.all(ready).then(() => { if (turn === peekN) pair.forEach(([v]) => v.play().catch(() => {})); });   /* both halves start together */
+  if (!APPLE) Promise.all(ready).then(() => { if (turn === peekN) pair.forEach(([v]) => v.play().catch(() => {})); });   /* both halves start together */
   pB.playbackRate = 1; syncOn = true; sync();
   document.getElementById("pT").textContent = p.title;
   place(el, centered);
@@ -1078,7 +1106,7 @@ addEventListener("scroll", () => { if (cur && (!TOUCH || Math.abs(scrollY - peek
    half-loaded lets its connection go, and in the quiet moments the next blocks and the previews of this block are
    fetched whole and then play from memory. */
 const AHEAD = LOCAL && !TOUCH && !(navigator.connection && navigator.connection.saveData), JOBS = new Map(), TTQ = [];
-const CLIPS = LOCAL ? [...Object.values(SHEETS).map(s => s.video), ...document.querySelectorAll(".beast video,.room video,video.spin,video.dance")] : [];
+const CLIPS = LOCAL ? [...Object.values(SHEETS).map(s => s.video), ...document.querySelectorAll(".beast video,.room video,.bob video,.dancer video")] : [];
 let retry = 0;
 function get(u) {
   const j = {stop: new AbortController(), part: 0};
@@ -1086,15 +1114,15 @@ function get(u) {
     if (!a.ok) throw new Error(a.status + " " + u);
     const all = +a.headers.get("content-length") || 1e9, rd = a.body.getReader(), bits = []; let n = 0;
     for (;;) { const {done, value} = await rd.read(); if (done) break; bits.push(value); n += value.length; j.part = n / all; }
-    const o = URL.createObjectURL(new Blob(bits, {type: "video/webm"})); HAVE.set(u, o); return o;
+    const o = URL.createObjectURL(new Blob(bits, {type: u.endsWith("mp4") ? "video/mp4" : "video/webm"})); HAVE.set(u, o); return o;
   }).finally(() => { JOBS.delete(u); setTimeout(more, 0); });
   JOBS.set(u, j); return j.p;
 }
 /* needed right now: from memory, or the rest of a download that is nearly done, or a stream (background downloads step aside) */
 function source(u) {
   if (HAVE.has(u)) return HAVE.get(u);
-  const j = JOBS.get(u), near = j && j.part > .6;
-  JOBS.forEach(x => { if (x !== j || !near) x.stop.abort(); });
+  const j = JOBS.get(u), near = j && j.part > .4;
+  JOBS.forEach(x => { if (x === j ? !near : x.part < .5) x.stop.abort(); });
   return near ? j.p.catch(() => u) : u;
 }
 CLIPS.forEach(v => {
@@ -1123,7 +1151,7 @@ function more() {
   const y = v => { const r = (v._box || v).getBoundingClientRect(); return r.top > -innerHeight ? Math.max(0, r.top) : 1e5 - r.top; };
   const left = CLIPS.filter(v => !v._src && !HAVE.has(v._url) && !JOBS.has(v._url) && !v._bad), v = left.length ? left.reduce((a, b) => y(b) < y(a) ? b : a) : null;
   while (TTQ.length && (HAVE.has(TTQ[0]) || JOBS.has(TTQ[0]))) TTQ.shift();
-  if (v && (y(v) < innerHeight * 3 || !TTQ.length)) get(v._url).then(() => { if (v._warm && !starts.includes(v)) { starts.push(v); nextStart(); } }, e => { if (e.name !== "AbortError") v._bad = true; });
+  if (v && (y(v) < innerHeight * 5 || !TTQ.length)) get(v._url).then(() => { if (v._warm && !starts.includes(v)) { starts.push(v); nextStart(); } }, e => { if (e.name !== "AbortError") v._bad = true; });
   else if (TTQ.length) { const u = TTQ.shift(); get(u).then(trim, e => { if (e.name === "AbortError") TTQ.push(u); }); }
   else return;
   more();
