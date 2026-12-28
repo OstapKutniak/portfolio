@@ -65,7 +65,7 @@ nav .links{display:flex;gap:28px}
 .intro-text{position:relative;z-index:3}
 .hero{justify-self:center;width:min(100%,330px);position:relative;z-index:1}
 .hero .portrait{width:100%;z-index:2}
-.hero-air{position:absolute;left:50%;top:50%;width:900px;height:900px;translate:-50% -50%;pointer-events:none;z-index:0;
+.hero-air{position:absolute;left:50%;top:50%;width:272.73%;height:auto;aspect-ratio:1;translate:-50% -50%;pointer-events:none;z-index:0;
   -webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent);mask-image:radial-gradient(closest-side,#000 55%,transparent)}
 /* opening: 1.5 s, light first, then the portrait, then the name and the lists */
 @keyframes in-light{from{opacity:0;scale:.6}}
@@ -204,12 +204,12 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
 .dancer .variant .plaque{opacity:0}.dancer.fan.hot .variant .plaque{opacity:1;translate:-50% 0}
 /* five on one screen: two up, the Kraken half a row lower in the middle, two down */
 @media (min-width:1000px){
-  .lair.quint{--base:min(35vh,20vw);display:grid;grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:repeat(4,1fr);gap:0;height:calc(100vh - 150px);min-height:540px;max-width:1360px;padding:0 0 3vh;align-items:center;justify-items:center}
+  .lair.quint{--base:min(33vh,18vw);display:grid;grid-template-columns:1fr 1.15fr 1fr;grid-template-rows:repeat(4,1fr);gap:0;height:calc(100vh - 180px);min-height:540px;width:min(98vh,64vw);max-width:none;padding:0 0 3vh;align-items:center;justify-items:center}
   .lair.quint .beast:nth-child(1){grid-area:1/1/3/2}
   .lair.quint .beast:nth-child(2){grid-area:1/3/3/4}
-  .lair.quint .beast:nth-child(3){grid-area:2/2/4/3;--base:min(41vh,24vw)}
-  .lair.quint .beast:nth-child(4){grid-area:3/1/5/2;--base:min(41vh,23vw)}
-  .lair.quint .beast:nth-child(5){grid-area:3/3/5/4;--base:min(39vh,22vw)}
+  .lair.quint .beast:nth-child(3){grid-area:2/2/4/3;--base:min(33vh,18.5vw)}
+  .lair.quint .beast:nth-child(4){grid-area:3/1/5/2;--base:min(38vh,20.5vw)}
+  .lair.quint .beast:nth-child(5){grid-area:3/3/5/4;--base:min(36vh,19.5vw)}
 }
 @media (min-width:1000px){.lair.tight{flex-wrap:nowrap;column-gap:0;max-width:none}.lair.tight .beast{flex:none;margin-inline:-1vw}}
 .beast .atk{opacity:0}
@@ -374,6 +374,13 @@ section.chapter.empty{padding-top:1.5vh;padding-bottom:0}
 .ask p{margin-top:.12em;font-family:var(--serif);font-weight:600;font-size:clamp(40px,3.8vw,60px);line-height:1;color:var(--amber);font-variant-numeric:lining-nums;text-shadow:0 0 60px rgba(255,150,50,.35)}
 footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:rgba(233,220,195,.3)}
 
+@media (max-width:760px){
+  .summary{--w:116vw;left:50%;translate:-50% 0;margin-inline:0;--f:1}
+  .summary .scroll-paper{padding:calc(var(--w)*.105) calc(var(--w)*.165) calc(var(--w)*.11)}
+  .summary .scroll-paper h3{font-size:calc(24px*var(--f));margin-bottom:calc(8px*var(--f))}.summary .scroll-paper h3 small{font-size:calc(12px*var(--f));margin-bottom:0}
+  .summary .scroll-paper dl{gap:calc(13px*var(--f))}.summary .scroll-paper dt{font-size:calc(23px*var(--f));padding-bottom:2px;margin-bottom:calc(6px*var(--f))}
+  .summary .scroll-paper dd{font-size:calc(18px*var(--f));line-height:1.18}.summary .scroll-paper dd ul{gap:.26em}.summary .scroll-paper dd li{padding-left:15px;line-height:1.16}
+}
 /* ---------- small screens: stage becomes a loose stack ---------- */
 @media (max-width:760px){
   nav .links{display:none}
@@ -389,13 +396,18 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   .stage,.stage.dense,.stage.kit,.stage.wide,.stage.cols,.duo .stage,.duo.flip .stage,#ap-stick .duo>div>.stage,.stack .stage{--h:22vw;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:34px 3vw;max-width:none;padding:22px 0 26px}
   .stage .row-break{display:none}.stage .row-name{margin:4px 0 -14px}
   .prop{flex:0 0 29vw;min-width:0;width:29vw;display:flex;justify-content:center;height:min(calc(var(--h) * var(--k,1) * var(--s,1)),calc(33vw / var(--ar,1)),40vw)}
+  .prop.four{flex-basis:20.8vw;width:20.8vw;height:min(calc(var(--h) * .92 * var(--k,1) * var(--s,1)),calc(23vw / var(--ar,1)),36vw)}.prop{order:var(--o,0)}
   .prop .shadow{left:14%;right:14%}
   /* heroes and monsters: two in a row, names always visible */
   .troupe,.troupe.fit,.stack .troupe{--dw:calc(44vw / var(--spread,.78));--dh:calc(var(--dw) / var(--a));flex-direction:row;flex-wrap:wrap;justify-content:center;gap:44px 2vw;padding:26px 0 40px}
   .troupe-row{display:contents}
-  .dancer.fan.hot .variant{translate:calc(var(--dw)*.36*var(--j)) 0}
+  /* variants drop into the next row, in place of the two skins there */
+  .troupe.focus .dancer.fan.hot{transform:none}.dancer.fan.hot::after{width:90vw;bottom:auto;height:calc(200% + 44px)}
+  .dancer.fan.hot .variant{translate:calc(46vw*(var(--j) - 1)) calc(100% + 44px)}
+  .troupe.fanned .dancer:not(.hot){opacity:.4}.troupe.fanned .fan.hot ~ .dancer:is(:nth-child(3),:nth-child(4)){opacity:0}
   .prop .bob{flex:none}
   .lair{--base:41vw;gap:46px 3vw;padding:26px 0 40px}
+  .beast{--bw:min(calc(var(--base) * var(--m,1) * sqrt(var(--a))),var(--cap,44vw));--bh:calc(var(--bw) / var(--a));flex:none}.lair.quint .beast:nth-child(3){--cap:72vw}
   .dancer .plaque,.beast .plaque{opacity:.7;translate:-50% 0;font-size:16px}
   .stack .lair{--base:32vw;gap:40px 3vw}
   .rooms,.rooms.pair{gap:22px}.duo .room-name{opacity:1}
@@ -494,6 +506,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
 /* Animations are VP9-alpha WebM loops. A whole page row lives in ONE video (assets/vid/row_*.webm, tools/build_atlas.py)
    and each asset is a canvas showing its own strip, so a row costs one decoder start.
    Clips start well before they scroll in, one after another, so nobody sees a start. */
+const TOUCH = matchMedia("(hover: none)").matches;
 const VID = window.VID || {}, ATLAS = window.ATLAS || {}, SHEETS = {};
 /* Safari (iPhone, Mac) ignores the alpha of WebM. It gets H.264 twins from assets/ios (tools/build_ios.py): colour on top,
    alpha below; one small WebGL pass joins them. ?alpha=stack turns the same path on in any browser. Everybody else plays
@@ -633,7 +646,7 @@ function loopEl(key, cls, label, rate) {
 const NOTES = {
   "Last Pirates": [
     ["Враження", ["Найприємніший проєкт за весь час", "Найбільше різних задач: скіни, зброя, лут, монстри, кімнати"]],
-    ["Швидкість", ["Лютий-березень: ШІ&nbsp;частково. Івенти: повний <nobr>ШІ-пайплайн</nobr>", "Було: великий <nobr>лутбл-пропс</nobr> 1,5&nbsp;дня, фоновий асет ~4&nbsp;години", "Різдво: 21&nbsp;нескладний асет + подарунки й&nbsp;міміки за&nbsp;~4&nbsp;дні", "Логотипи стрімерів: з&nbsp;концептів у&nbsp;гру через <nobr>AI Blender Pipeline</nobr>"]],
+    ["Швидкість", ["Лютий-березень: ШІ&nbsp;частково. Івенти: повний <nobr>ШІ-пайплайн</nobr>", "Було: великий <nobr>лутбл-пропс</nobr> 1,5&nbsp;дня, фоновий асет ~4&nbsp;години", "Стало: Різдво – 21&nbsp;нескладний асет + подарунки й&nbsp;міміки за&nbsp;~4&nbsp;дні", "Логотипи стрімерів: з&nbsp;концептів у&nbsp;гру через <nobr>AI Blender Pipeline</nobr>"]],
     ["Складнощі", ["Тільки на старті: чистка проєкту, скейли, структура асетів"]]],
   "Roguelite Archer": ["Найприємніша робота над асетпаком", "Стало видно, де ШІ&nbsp;сильний", "Модульні обвіси простіше одразу залоуполити"],
   "Monster Rush": ["Машини: ШІ&nbsp;+ ручний ретоп кузовів", "Траси: повністю ШІ", "Перевірка, де якості ШІ&nbsp;достатньо"],
@@ -766,7 +779,7 @@ const PROJECTS = {
           {id:"mr_buggy", title:"Buggy", scale:1.2},
           {id:"mr_coupe", title:"Retro Rally Coupe", scale:1.2}]}] },
     { id:"ap-stick",   title:"Stick Together",   props:[], parts:[
-        {...(VID.st_camp ? {rows:[4,4,5], scene:["st_camp","Forest Camp"], note:ST_NOTE} : {rows:[7,7,7]}), props:[
+        {...(VID.st_camp ? {rows:[4,4,5], four:2, scene:["st_camp","Forest Camp"], note:ST_NOTE} : {rows:[7,7,7]}), props:[
           {id:"st_buggy", title:"Buggy"},
           {id:"st_tent", title:"Tent"},
           {id:"st_backpack", title:"Backpack"},
@@ -846,6 +859,10 @@ document.querySelectorAll(".chapters").forEach(mount => {
       stage.appendChild(el);
       if (g.rows) { let acc = 0; g.rows.forEach((r, k) => { acc += r; if (i + 1 === acc && acc < g.props.length) { const br = document.createElement("i"); br.className = "row-break"; stage.appendChild(br); rowName(k + 1); } }); }
     });
+    /* phone, three in a row: a single leftover joins another row, that row gets four (g.four = which one, else the last) */
+    { let from = 0; const all = [...stage.querySelectorAll(".prop")]; (g.names ? g.rows : [all.length]).forEach(n => { const k = all.slice(from, from + n); from += n; if (n % 3 !== 1 || n < 4) return;
+      if (g.four === undefined) return k.slice(-4).forEach(e => e.classList.add("four"));
+      const a = g.four * 3; k.forEach((e, i) => e.style.setProperty("--o", i * 2)); k[n - 1].style.setProperty("--o", (a + 2) * 2 + 1); [k[a], k[a+1], k[a+2], k[n-1]].forEach(e => e.classList.add("four")); }); }
     if (g.scene || g.stack) {          /* two parts that live as one block */
       const box = document.createElement("div"); box.className = g.scene ? "duo" + (g.flip ? " flip" : "") : "stack";
       if (g.stack) box.appendChild(g.troupe ? makeTroupe(g.troupe, g.spread) : makeLair(g.lair)); if (g.scene && g.note) { const l = document.createElement("div"); l.appendChild(stage); const n = document.createElement("p"); n.className = "rooms-note"; n.innerHTML = g.note; l.appendChild(n); box.appendChild(l); } else box.appendChild(stage); if (g.scene) box.appendChild(makeRooms([g.scene]));
@@ -877,7 +894,10 @@ function makeSummary(name, parts = [], wip = "") {
     l.addEventListener("mouseenter", tug); l.addEventListener("click", tug);
     w.querySelector(".scroll-roll.t").addEventListener("animationend", () => w.classList.remove("tug")); return w;
   }
-  const b = w.querySelector(".scroll-btn"), set = on => { w.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on)); };
+  /* phone: the open scroll is never taller than the screen, the text shrinks as much as needed */
+  const paper = w.querySelector(".scroll-paper"), fit = () => { if (innerWidth > 760) return w.style.removeProperty("--f"); let f = 1; do w.style.setProperty("--f", f.toFixed(2)); while (paper.offsetHeight > innerHeight - 84 && (f -= .03) > .6); };
+  if (w.isConnected) fit(); else requestAnimationFrame(fit); document.fonts.ready.then(fit); let fw = innerWidth; addEventListener("resize", () => { if (innerWidth !== fw) { fw = innerWidth; fit(); } });
+  const b = w.querySelector(".scroll-btn"), set = on => { if (on && TOUCH) { fit(); const q = w.getBoundingClientRect(); scrollBy({top: q.top + q.height / 2 - innerHeight / 2, behavior: "smooth"}); } w.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on)); };
   b.addEventListener("mouseenter", () => !TOUCH && set(true));
   w.addEventListener("mouseleave", () => !TOUCH && set(false));
   b.addEventListener("click", e => { if (TOUCH || e.detail === 0) set(!w.classList.contains("open")); });
@@ -888,6 +908,16 @@ function makeSummary(name, parts = [], wip = "") {
 function vidEl(key, cls, attrs = "") {
   return `<video class="${cls}" muted playsinline ${attrs} poster="assets/vid/${key}.webp" src="${clip("vid/" + key)}"></video>`;
 }
+
+/* mouse: hover. Phone: a tap turns it on, the next tap (anywhere) turns it off; an iPhone sends no "mouseenter" to plain blocks */
+let tapped = null;
+function hover(d, on, off) {
+  if (!TOUCH) { d.addEventListener("mouseenter", on); d.addEventListener("mouseleave", off); return; }
+  d.style.cursor = "pointer"; d._off = off;
+  d.addEventListener("click", e => { e.stopPropagation(); const again = tapped === d; untap(); if (!again) { tapped = d; on(); } });
+}
+function untap() { if (tapped) { const d = tapped; tapped = null; d._off(); } }
+if (TOUCH) { document.addEventListener("click", untap); addEventListener("scroll", () => { if (tapped) { const r = tapped.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) untap(); } }, {passive: true}); }
 
 /* skins: rows of dancers; hover = grow + glow */
 function makeTroupe(rows, spread) {
@@ -905,8 +935,8 @@ function makeTroupe(rows, spread) {
       d.innerHTML = `<div class="plaque">${name}</div>`;
       d.prepend(loopEl(key, "dance", name));
       if (variants) { d.classList.add("fan"); d.style.setProperty("--v", variants.length); d.insertAdjacentHTML("afterbegin", `<div class="more"></div>`); variants.forEach(([k, n], j) => { const w = document.createElement("div"); w.className = "variant"; w.style.setProperty("--j", j + 1); w.appendChild(loopEl(k, "dance", n)); w.insertAdjacentHTML("beforeend", `<div class="plaque">${n}</div>`); d.appendChild(w); }); }
-      d.addEventListener("mouseenter", () => { t.classList.add("focus"); d.classList.add("hot"); if (variants) t.classList.add("fanned"); });
-      d.addEventListener("mouseleave", () => { t.classList.remove("focus", "fanned"); d.classList.remove("hot"); });
+      hover(d, () => { t.classList.add("focus"); d.classList.add("hot"); if (variants) { t.classList.add("fanned");
+        if (TOUCH && innerWidth <= 760) { const q = d.getBoundingClientRect(), low = q.top + q.height * 2 + 44 + 40 - innerHeight; if (low > 0) scrollBy({top: Math.min(low, q.top - 20), behavior: "smooth"}); } } }, () => { t.classList.remove("focus", "fanned"); d.classList.remove("hot"); });
       row.appendChild(d);
     });
   });
@@ -948,9 +978,8 @@ function makeLair(list) {
     const idle = d.querySelector(".idle"), atk = d.querySelector(".atk");
     if (STACK) [idle, atk].forEach(v => v && standIn(v, v.getAttribute("poster")));
     autoplay(idle);
-    d.addEventListener("mouseenter", () => { t.classList.add("focus"); d.classList.add("hot");
-      if (atk) { atk.preload = "auto"; atk.currentTime = 0; atk.play().then(() => d.classList.add("attacking")).catch(() => {}); } });
-    d.addEventListener("mouseleave", () => { t.classList.remove("focus"); d.classList.remove("hot", "attacking"); if (atk) atk.pause(); });
+    hover(d, () => { t.classList.add("focus"); d.classList.add("hot");
+      if (atk) { atk.preload = "auto"; atk.currentTime = 0; atk.play().then(() => d.classList.contains("hot") && d.classList.add("attacking")).catch(() => {}); } }, () => { t.classList.remove("focus"); d.classList.remove("hot", "attacking"); if (atk) atk.pause(); });
     if (atk) idle.addEventListener("play", () => { atk.preload = "auto"; }, {once: true});
     t.appendChild(d);
   });
@@ -1032,7 +1061,7 @@ addEventListener("scroll", () => {
 }, {passive:true});
 
 /* hover preview: two WebM turntables (beauty + wire, assets/tt/<id>_b.webm/_w.webm), kept in sync; posters = frame s0 */
-const TT = window.TT || {}, TOUCH = matchMedia("(hover: none)").matches;
+const TT = window.TT || {};
 const PK = document.getElementById("peek"), pB = document.getElementById("pB"), pW = document.getElementById("pW"), DIM = document.getElementById("dim");
 const TT_FPS = 20;
 let cur = null, syncOn = false, peekN = 0;
