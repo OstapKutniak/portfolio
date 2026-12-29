@@ -200,13 +200,12 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
   background:radial-gradient(closest-side,rgba(255,150,50,.42),rgba(255,130,40,.17) 52%,transparent);animation:more 2.8s ease-in-out infinite alternate}
 :is(.dancer,.prop) .more::after{content:"";position:absolute;left:50%;bottom:-3%;width:88%;height:13%;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,rgba(255,176,84,.6),transparent)}
 :is(.dancer,.prop).hot .more{opacity:0}
-/* the gift bag: brighter light, embers rise from it and every few seconds something inside gives it a jolt */
+/* the gift bag: brighter light, embers rise from it; the jolts themselves are rendered */
 .prop.alive .more::before{width:200%;height:150%;background:radial-gradient(closest-side,rgba(255,165,65,.72),rgba(255,130,40,.28) 50%,transparent)}
 .prop.alive .more::after{width:120%;height:17%;background:radial-gradient(closest-side,rgba(255,190,100,.85),transparent)}
-.prop.alive .spin{filter:brightness(1.14);transform-origin:50% 96%;animation:jolt 4.2s ease-in-out infinite}
-@keyframes jolt{0%,66%,100%{transform:none}70%{transform:rotate(-5deg) scale(1.03,.98)}75%{transform:rotate(5deg) scale(.98,1.04)}80%{transform:rotate(-4deg)}85%{transform:rotate(3deg) scale(1.02,.99)}91%{transform:rotate(-1.5deg)}}
-.prop .sparks{position:absolute;inset:0;pointer-events:none;transition:opacity .3s}.peeking .prop.alive :is(.sparks,.more){display:none}.peeking .prop.alive .spin{animation:none}   /* all the power goes to the open clip */
-.prop .sparks i{position:absolute;left:calc(12% + var(--n)*10%);top:14%;width:16px;height:16px;margin:-6px;background:radial-gradient(closest-side,#ffe0a6 22%,rgba(255,170,70,.55) 32%,transparent);opacity:0;will-change:transform,opacity;animation:spark 2.8s linear infinite;animation-delay:calc(var(--n)*-1.13s)}
+.prop.alive{margin-top:calc(var(--h)*-.36)}.prop.alive .spin{filter:brightness(1.12)}   /* the frame has air on top for the jumping gifts */
+.prop .sparks{position:absolute;inset:0;pointer-events:none;transition:opacity .3s}.peeking .prop.alive :is(.sparks,.more){display:none}   /* all the power goes to the open clip */
+.prop .sparks i{position:absolute;left:calc(12% + var(--n)*10%);top:30%;width:16px;height:16px;margin:-6px;background:radial-gradient(closest-side,#ffe0a6 22%,rgba(255,170,70,.55) 32%,transparent);opacity:0;will-change:transform,opacity;animation:spark 2.8s linear infinite;animation-delay:calc(var(--n)*-1.13s)}
 @keyframes spark{0%{opacity:0;transform:translateY(10px)}18%{opacity:1}100%{opacity:0;transform:translate(calc((var(--n) - 4)*6px),-62px) scale(.4)}}
 @keyframes more{from{opacity:.55}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){:is(.dancer,.prop) .more::before{animation:none}}
@@ -765,7 +764,7 @@ const PROJECTS = {
         {id:"xm_cocoa", title:"Cocoa", scale:1.17},
         {id:"xm_cookies", title:"Cookies"},
         {id:"xm_crate_bow", title:"Gift Crate"},
-        {id:"xm_gift_bag", title:"Gift Bag", scale:1.36, open:"gift_burst"},
+        {id:"xm_gift_bag", title:"Gift Bag", scale:1.47, clip:"bag_alive", open:"gift_burst"},
         {id:"xm_gingerbread", title:"Gingerbread"},
         {id:"xm_grog", title:"Grog", scale:1.1},
         {id:"xm_holliday_fish", title:"Holiday Fish"},
@@ -892,12 +891,12 @@ document.querySelectorAll(".chapters").forEach(mount => {
       const el = document.createElement("div");
       el.className = "prop";
       el.style.cssText = `--d:${-i*1.7}s;transition-delay:${Math.min(i % 10, 9)*0.025}s`;
-      const sv = VID["spin_" + p.id], open = p.open && (window.TT || {})[p.open];   /* open = another clip plays on hover (gifts fall out of the bag) */
+      const key = p.clip || "spin_" + p.id, sv = VID[key], open = p.open && (window.TT || {})[p.open];   /* open = another clip plays on hover (gifts fall out of the bag) */
       el.innerHTML = `<div class="bob" style="rotate:${p.rot||0}deg;translate:0 ${p.dy||0}%">${sv ? "" : `<img src="${src(p.id,"hero")}" alt="${p.title}" loading="lazy">`}</div>${p.wall ? "" : `<div class="shadow"></div>`}<div class="plaque">${p.title}</div>`;
       el.addEventListener("mouseenter", () => { if (TOUCH) return; stage.classList.add("focus"); el.classList.add("hot"); showPeek(p, el); });
       el.addEventListener("mouseleave", () => { if (TOUCH) return; stage.classList.remove("focus"); el.classList.remove("hot"); hidePeek(); });
       el.addEventListener("click", () => { if (TOUCH) showPeek(p, el, true); });
-      if (sv) { el.style.setProperty("--s", ((p.scale || 1) / Math.sqrt(sv.w / sv.h)).toFixed(3)); el.style.setProperty("--ar", sv.w / sv.h); el.querySelector(".bob").appendChild(loopEl("spin_" + p.id, "spin", p.title, ((window.TT || {})[p.id] || {}).clip ? .6 : 1)); }
+      if (sv) { el.style.setProperty("--s", ((p.scale || 1) / Math.sqrt(sv.w / sv.h)).toFixed(3)); el.style.setProperty("--ar", sv.w / sv.h); el.querySelector(".bob").appendChild(loopEl(key, "spin", p.title, !p.clip && ((window.TT || {})[p.id] || {}).clip ? .6 : 1)); }
       else {
         const img = el.querySelector("img");
         const fit = () => el.style.setProperty("--s", (1 / Math.sqrt(img.naturalWidth / img.naturalHeight)).toFixed(3));
@@ -1180,9 +1179,11 @@ function showPeek(p, el, centered) {
   /* nothing opens before the picture of this very asset is there: until then the asset itself just glows on the page */
   PK.classList.remove("show"); DIM.classList.add("show"); document.body.classList.remove("peeking");
   pair.forEach(([v, s]) => { const f = v.parentNode; f.style.visibility = "hidden"; const im = new Image(); im.src = `assets/tt/${p.id}_${s}0.webp`;
-    im.decode().catch(() => {}).then(() => { if (turn !== peekN) return; f.style.visibility = ""; if (s === "b") { void PK.offsetWidth; PK.classList.add("show"); document.body.classList.add("peeking"); } }); });
+    im.decode().catch(() => {}).then(() => { if (turn !== peekN) return; f.style.visibility = ""; if (s === "b") { void PK.offsetWidth; PK.classList.add("show"); document.body.classList.add("peeking"); rest(true); } }); });
 }
-function hidePeek() { document.body.classList.remove("peeking"); PK.classList.remove("show"); DIM.classList.remove("show"); cur = null; syncOn = false; const n = ++peekN; pB.pause(); pW.pause();
+/* the small clip of the open asset stands still meanwhile: a phone needs the power for the big one */
+function rest(on) { document.querySelectorAll(".prop.alive .spin").forEach(e => { const v = e._clock; if (v) on ? v.pause() : v.play().catch(() => {}); }); }
+function hidePeek() { document.body.classList.remove("peeking"); rest(false); PK.classList.remove("show"); DIM.classList.remove("show"); cur = null; syncOn = false; const n = ++peekN; pB.pause(); pW.pause();
   document.querySelectorAll(".prop.hot").forEach(e => { e.classList.remove("hot"); e.closest(".stage").classList.remove("focus"); });
   if (LOCAL) setTimeout(() => { if (n === peekN) [pB, pW].forEach(v => { if (v.src && !v.src.startsWith("blob:")) { v.removeAttribute("src"); v.load(); } }); }, 350); }
 let peekY = 0;
