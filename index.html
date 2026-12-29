@@ -52,6 +52,7 @@ nav .links{display:flex;gap:28px}
   transition:max-height .45s cubic-bezier(.2,.8,.2,1), opacity .35s, margin .35s}
 .list ul:hover li{opacity:.35;filter:blur(.4px)}
 .list ul li:hover{opacity:1;filter:none;padding-left:34px}
+.list li a{color:inherit;text-decoration:none}.list li a::after{content:"";position:absolute;inset:0}   /* the whole line leads to the project */
 .list li:hover::before{width:22px}
 .list li:hover b{color:#ffd9a0;text-shadow:0 0 24px rgba(255,170,80,.45)}
 .list li:hover span{max-height:150px;opacity:1;margin-top:6px}
@@ -403,6 +404,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   .intro{grid-template-columns:1fr;padding-top:90px}
   .hero{order:-1;width:min(56%,220px)}
   .list li span{max-height:150px;opacity:1;margin-top:4px}
+  .list li:has(a){padding-right:26px}.list li:has(a)::after{content:"";position:absolute;right:6px;top:50%;width:8px;height:8px;border:solid var(--amber);border-width:0 1.5px 1.5px 0;rotate:45deg;translate:0 -70%;opacity:.8;pointer-events:none}
   .lists{grid-template-columns:1fr}
   html,body{overflow-x:hidden;overflow-x:clip;touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
   .intro,.chapters{overflow-x:hidden;overflow-x:clip}
@@ -448,6 +450,9 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   .lair.quint{--base:min(24vw,60vh);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:5vh 0}
   .dancer .plaque,.beast .plaque{opacity:.7;translate:-50% 0;font-size:16px}
 }
+/* fingers: nothing is smaller than 44 px, whatever its picture is */
+@media (hover:none){.prop::after{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100%,44px);height:max(100%,44px)}
+  nav a{padding:14px 8px;margin:-14px -8px}.chapter-head{padding:11px 0}}
 @media (hover:none){.dim.show{pointer-events:auto}html,body{overflow-x:hidden;overflow-x:clip;touch-action:pan-y pinch-zoom}.intro,.chapters{overflow-x:hidden;overflow-x:clip}}
 @media (max-height:520px){.stack .troupe.line{padding-bottom:34px}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}.prop{opacity:1;translate:0 0}}
@@ -471,9 +476,9 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
       <div class="list">
         <h2>Фокус останніх пів року</h2>
         <ul>
-          <li><b>Last Pirates</b><span>Скіни, лут, фонові асети, збірка кімнат, монстри, допомога маркетингу</span></li>
-          <li><b>Flame and Blame</b><span>Скіни, збірка станції, інтерактивні предмети</span></li>
-          <li><b>Asset Packs</b><span>Roguelite Archer · Monster Rush · Stick Together · Last Wizard</span></li>
+          <li><b><a href="#lastpirates">Last Pirates</a></b><span>Скіни, лут, фонові асети, збірка кімнат, монстри, допомога маркетингу</span></li>
+          <li><b><a href="#flameblame">Flame and Blame</a></b><span>Скіни, збірка станції, інтерактивні предмети</span></li>
+          <li><b><a href="#assetpacks">Asset Packs</a></b><span>Roguelite Archer · Monster Rush · Stick Together · Last Wizard</span></li>
         </ul>
         <p class="three">Три проєкти в розробці паралельно</p>
       </div>
@@ -763,7 +768,7 @@ const PROJECTS = {
         {id:"xm_pinesprig", title:"Pine Sprig"},
         {id:"xm_red_candles", title:"Red Candles", scale:1.26},
         {id:"xm_roast", title:"Roast"},
-        {id:"xm_snowflakes", title:"Snowflakes"},
+        {id:"xm_snowflakes", title:"Snowflakes", glow:1.45},
         {id:"xm_socks", title:"Socks"},
         {id:"xm_tablecloth", title:"Tablecloth"},
         {id:"xm_wooden_snowflake", title:"Wooden Snowflake"}
@@ -891,6 +896,7 @@ document.querySelectorAll(".chapters").forEach(mount => {
         img.complete && img.naturalWidth ? fit() : img.addEventListener("load", fit, {once: true});
       }
       { const q = (window.TT || {})[p.id] || {}; el._tt = [clip(`tt/${p.id}_b`)]; el._ps = [`assets/tt/${p.id}_b0.webp`]; if (!q.nowire) { el._tt.push(clip(`tt/${p.id}_w`)); el._ps.push(`assets/tt/${p.id}_w0.webp`); } }
+      if (p.glow) el.querySelector(".bob").style.filter = `brightness(${p.glow})`;   /* thin silver threads get lost on the dark */
       if (open) { el.insertAdjacentHTML("afterbegin", `<div class="more"></div>`); el._tt = [clip(`tt/${p.open}_b`)]; el._ps = [`assets/tt/${p.open}_b0.webp`]; }
       stage.appendChild(el);
       if (g.rows) { let acc = 0; g.rows.forEach((r, k) => { acc += r; if (i + 1 === acc && acc < g.props.length) { const br = document.createElement("i"); br.className = "row-break"; stage.appendChild(br); rowName(k + 1); } }); }
@@ -934,7 +940,7 @@ function makeSummary(name, parts = [], wip = "") {
   /* phone: the open scroll is never taller than the screen, the text shrinks as much as needed */
   const paper = w.querySelector(".scroll-paper"), fit = () => { if (innerWidth > 760) { w.classList.remove("fitted"); return w.style.removeProperty("--f"); } let f = 1; do w.style.setProperty("--f", f.toFixed(2)); while (paper.offsetHeight > innerHeight - 84 && (f -= .03) > .6); w.style.setProperty("--H", paper.offsetHeight + "px"); w.classList.add("fitted"); };
   if (w.isConnected) fit(); else requestAnimationFrame(fit); document.fonts.ready.then(fit); let fw = innerWidth; addEventListener("resize", () => { if (innerWidth !== fw) { fw = innerWidth; fit(); } });
-  const b = w.querySelector(".scroll-btn"), set = on => { if (on && TOUCH) { fit(); const q = w.getBoundingClientRect(); scrollBy({top: q.top + q.height / 2 - innerHeight / 2, behavior: "smooth"}); } w.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on)); };
+  const b = w.querySelector(".scroll-btn"), set = on => { if (on && TOUCH) { fit(); const q = w.getBoundingClientRect(); scrollBy({top: q.height > innerHeight - 70 ? q.top - (innerWidth > 760 ? 52 : 30) : q.top + q.height / 2 - innerHeight / 2, behavior: "smooth"}); } w.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on)); };
   b.addEventListener("mouseenter", () => !TOUCH && set(true));
   w.addEventListener("mouseleave", () => !TOUCH && set(false));
   b.addEventListener("click", e => { if (TOUCH || e.detail === 0) set(!w.classList.contains("open")); });
