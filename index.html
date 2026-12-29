@@ -260,10 +260,10 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
 .duo.flip .stage{--h:min(20vh,12vw);row-gap:1.1vh;padding:5vh 0 2vh;justify-content:flex-end}
 .duo.flip .room :is(video,canvas){-webkit-mask-image:linear-gradient(transparent,#000 5%,#000 86%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 93%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 5%,#000 86%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 93%,transparent);mask-composite:intersect}
 /* two characters, three rows of three props under them, the room on the right: one screen */
-.duo.cast{grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:1vw;max-width:min(1640px,178vh)}
+.duo.cast{grid-template-columns:minmax(0,.7fr) minmax(0,1fr);gap:1vw;max-width:min(1640px,136vh)}
 @media (min-width:1000px){.duo.cast{--u:min(1vh,.56vw)}.duo.cast .stack .lair{--base:calc(var(--u)*22);gap:0 calc(var(--u)*4);flex-wrap:nowrap}
 .duo.cast .stack .stage{--h:calc(var(--u)*10.6);display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:calc(var(--u)*2.6) 0;padding:calc(var(--u)*3) 0 0}.duo.cast .stage .row-break{display:none}}
-@media (max-width:1000px){.duo,.duo.flip,.duo.cast{grid-template-columns:1fr}}
+@media (max-width:999.98px){.duo,.duo.flip,.duo.cast{grid-template-columns:1fr}}
 /* two characters and two rows of props on one screen */
 .stack .lair{padding:0;gap:0 7vw}.stack .stage{padding:3vh 0 2vh;row-gap:3.4vh}
 @media (min-width:1000px){.stack .lair{--base:min(27vh,21vw)}.stack .stage{--h:min(11.4vh,9.6vw);column-gap:clamp(30px,4.4vw,84px)}}
@@ -454,7 +454,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
 @media (hover:none){.prop::after{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100%,44px);height:max(100%,44px)}
   nav a{padding:14px 8px;margin:-14px -8px}.chapter-head{padding:11px 0}}
 @media (hover:none){.dim.show{pointer-events:auto}html,body{overflow-x:hidden;overflow-x:clip;touch-action:pan-y pinch-zoom}.intro,.chapters{overflow-x:hidden;overflow-x:clip}}
-@media (max-height:520px){.stack .troupe.line{padding-bottom:34px}}
+@media (max-height:520px){.duo.cast .rooms{max-width:88vh;margin:0 auto}.stack .troupe.line{padding-bottom:34px}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}.prop{opacity:1;translate:0 0}}
 </style>
 </head>
