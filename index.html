@@ -546,9 +546,9 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   <div class="peek-title" id="pT"></div>
 </div>
 
-<script src="assets/tt/turntables.js"></script>
-<script src="assets/vid/vid.js"></script>
-<script src="assets/vid/atlas.js"></script>
+<script src="assets/tt/turntables.js?v=3348c045"></script>
+<script src="assets/vid/vid.js?v=254a2440"></script>
+<script src="assets/vid/atlas.js?v=d95b5527"></script>
 <script>
 /* Animations are VP9-alpha WebM loops. A whole page row lives in ONE video (assets/vid/row_*.webm, tools/build_atlas.py)
    and each asset is a canvas showing its own strip, so a row costs one decoder start.
@@ -891,7 +891,7 @@ document.querySelectorAll(".chapters").forEach(mount => {
       const el = document.createElement("div");
       el.className = "prop";
       el.style.cssText = `--d:${-i*1.7}s;transition-delay:${Math.min(i % 10, 9)*0.025}s`;
-      const key = p.clip || "spin_" + p.id, sv = VID[key], open = p.open && (window.TT || {})[p.open];   /* open = another clip plays on hover (gifts fall out of the bag) */
+      const key = VID[p.clip] ? p.clip : "spin_" + p.id, sv = VID[key], open = p.open && (window.TT || {})[p.open];   /* open = another clip plays on hover (gifts fall out of the bag) */
       el.innerHTML = `<div class="bob" style="rotate:${p.rot||0}deg;translate:0 ${p.dy||0}%">${sv ? "" : `<img src="${src(p.id,"hero")}" alt="${p.title}" loading="lazy">`}</div>${p.wall ? "" : `<div class="shadow"></div>`}<div class="plaque">${p.title}</div>`;
       el.addEventListener("mouseenter", () => { if (TOUCH) return; stage.classList.add("focus"); el.classList.add("hot"); showPeek(p, el); });
       el.addEventListener("mouseleave", () => { if (TOUCH) return; stage.classList.remove("focus"); el.classList.remove("hot"); hidePeek(); });
