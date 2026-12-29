@@ -58,7 +58,7 @@ nav .links{display:flex;gap:28px}
 .list li:hover span{max-height:150px;opacity:1;margin-top:6px}
 .three{margin-top:16px;font-family:var(--serif);font-style:italic;font-size:18px;color:var(--amber);opacity:.85}
 /* scroll hint: a thin line with light running down it */
-.scroll-cue{position:absolute;left:50%;bottom:28px;translate:-50% 0;width:24px;height:64px;display:block}
+.scroll-cue{position:absolute;left:50%;bottom:28px;translate:-50% 0;width:48px;height:64px;display:block}
 .scroll-cue i{position:absolute;left:50%;top:0;bottom:0;width:2px;translate:-50% 0;overflow:hidden}
 .scroll-cue i::after{content:"";position:absolute;left:0;top:-45%;width:2px;height:45%;border-radius:2px;background:linear-gradient(transparent,var(--amber));box-shadow:0 0 8px rgba(255,170,80,.6);animation:cue 2.4s cubic-bezier(.6,0,.4,1) infinite}
 @keyframes cue{to{top:100%}}
@@ -462,7 +462,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
 @media (hover:none){.prop::after{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100%,44px);height:max(100%,44px)}
   nav a{padding:14px 8px;margin:-14px -8px}.chapter-head{padding:11px 0}}
 @media (hover:none){.dim.show{pointer-events:auto}html,body{overflow-x:hidden;overflow-x:clip;touch-action:pan-y pinch-zoom}.intro,.chapters{overflow-x:hidden;overflow-x:clip}}
-@media (max-height:520px){.duo.cast .rooms{max-width:88vh;margin:0 auto}.stack .troupe.line{padding-bottom:34px}}
+@media (max-height:520px){.duo.cast .rooms{max-width:68vh;margin:0 auto;grid-template-columns:minmax(0,1fr)}.duo.cast .room-name{display:flex;flex-direction:column;align-items:center}.duo.cast .room-name small{white-space:nowrap;font-size:15px}.stack .troupe.line{padding-bottom:34px}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}.prop{opacity:1;translate:0 0}}
 </style>
 </head>
