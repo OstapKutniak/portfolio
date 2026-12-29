@@ -268,7 +268,7 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
 .duo.flip .stage{--h:min(20vh,12vw);row-gap:1.1vh;padding:5vh 0 2vh;justify-content:flex-end}
 .duo.flip .room :is(video,canvas){-webkit-mask-image:linear-gradient(transparent,#000 5%,#000 86%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 93%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 5%,#000 86%,transparent),linear-gradient(90deg,transparent,#000 9%,#000 93%,transparent);mask-composite:intersect}
 /* two characters, three rows of three props under them, the room on the right: one screen */
-.duo.cast{grid-template-columns:minmax(0,.7fr) minmax(0,1fr);gap:1vw;max-width:min(1640px,136vh)}
+.duo.cast{grid-template-columns:minmax(0,.92fr) minmax(0,1fr);gap:1.5vw;max-width:min(1640px,136vh)}
 @media (min-width:1000px){.duo.cast{--u:min(1vh,.56vw)}.duo.cast .stack .lair{--base:calc(var(--u)*22);gap:0 calc(var(--u)*4);flex-wrap:nowrap}
 .duo.cast .stack .stage{--h:calc(var(--u)*10.6);display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:calc(var(--u)*2.6) 0;padding:calc(var(--u)*3) 0 0}.duo.cast .stage .row-break{display:none}}
 @media (max-width:999.98px){.duo,.duo.flip,.duo.cast{grid-template-columns:1fr}}
