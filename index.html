@@ -194,13 +194,13 @@ section.chapter{position:relative;padding:5vh clamp(20px,4vw,56px) 1vh}
 .dancer.fan.hot .variant{opacity:1;translate:calc(var(--dw)*.74*var(--j)) 0;transition-delay:calc(var(--j)*.05s)}
 .troupe.fanned .dancer:not(.hot){opacity:.07}
 /* a warm light says there is more behind this skin */
-.dancer .more{position:absolute;inset:0;pointer-events:none;transition:opacity .3s}
-.dancer .more::before{content:"";position:absolute;left:50%;top:50%;width:150%;height:112%;translate:-50% -50%;border-radius:50%;
+:is(.dancer,.prop) .more{position:absolute;inset:0;pointer-events:none;transition:opacity .3s}
+:is(.dancer,.prop) .more::before{content:"";position:absolute;left:50%;top:50%;width:150%;height:112%;translate:-50% -50%;border-radius:50%;
   background:radial-gradient(closest-side,rgba(255,150,50,.42),rgba(255,130,40,.17) 52%,transparent);animation:more 2.8s ease-in-out infinite alternate}
-.dancer .more::after{content:"";position:absolute;left:50%;bottom:-3%;width:88%;height:13%;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,rgba(255,176,84,.6),transparent)}
-.dancer.hot .more{opacity:0}
+:is(.dancer,.prop) .more::after{content:"";position:absolute;left:50%;bottom:-3%;width:88%;height:13%;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,rgba(255,176,84,.6),transparent)}
+:is(.dancer,.prop).hot .more{opacity:0}
 @keyframes more{from{opacity:.55}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.dancer .more::before{animation:none}}
+@media (prefers-reduced-motion:reduce){:is(.dancer,.prop) .more::before{animation:none}}
 .dancer .variant .plaque{opacity:0}.dancer.fan.hot .variant .plaque{opacity:1;translate:-50% 0}
 /* six on one screen: three up with the Kraken in the middle, three down with the Parrot on its stand under it */
 @media (min-width:1000px){
@@ -389,6 +389,8 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
 
 @media (max-width:760px){
   .summary{--w:97vw;left:50%;translate:-50% 0;margin-inline:0;--f:1}
+  /* sealed, the hidden text takes no room: the next block comes up right under the caption */
+  .summary.fitted{--c:18%;margin-bottom:calc(var(--H)*-.82 + 150px)}.summary.fitted.open{margin-bottom:5vh}
   .summary .scroll-paper{padding:calc(var(--w)*.108) calc(var(--w)*.155) calc(var(--w)*.112)}
   .summary .scroll-paper h3{font-size:calc(24px*var(--f));margin-bottom:calc(8px*var(--f))}.summary .scroll-paper h3 small{font-size:calc(12px*var(--f));margin-bottom:0}
   .summary .scroll-paper dl{gap:calc(13px*var(--f))}.summary .scroll-paper dt{font-size:calc(23px*var(--f));padding-bottom:2px;margin-bottom:calc(6px*var(--f))}
@@ -404,7 +406,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   html,body{overflow-x:hidden;overflow-x:clip;touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
   .intro,.chapters{overflow-x:hidden;overflow-x:clip}
   section.chapter{padding-inline:12px}.fold > div{padding-inline:0;margin-inline:0}
-  .project-head p{font-size:18px}
+  .project-head{padding-top:5vh}.project-head p{font-size:18px}
   /* assets: always three in a row, a short last row stays centred */
   .stage,.stage.dense,.stage.kit,.stage.wide,.stage.cols,.duo .stage,.duo.flip .stage,#ap-stick .duo>div>.stage,.stack .stage{--h:22vw;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:34px 3vw;max-width:none;padding:22px 0 26px}
   .stage .row-break{display:none}.stage .row-name{margin:4px 0 -14px}
@@ -425,6 +427,25 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   .stack .lair{--base:32vw;gap:40px 3vw}
   .rooms,.rooms.pair{gap:22px}.duo .room-name{opacity:1}
   .peek-pair{justify-content:center}.peek.col .peek-pair{flex-direction:column;gap:10px}
+}
+/* ---------- tablets and phones on their side: the same rows as on a computer, scaled to the width ---------- */
+@media (min-width:761px) and (max-width:999.98px){
+  .stack,.duo>*{min-width:0;max-width:100%}
+  .stage{--h:min(8.8vw,30vh);column-gap:1.6vw}
+  .stage.dense{--h:min(9.4vw,28vh);column-gap:1.8vw}
+  .stage.kit{--h:min(8vw,26vh);column-gap:1.1vw}
+  .stack.rows3 .rooms-note{margin-top:44px}
+  #loot .stage{--h:min(7.6vw,28vh);column-gap:1.4vw}
+  .stage.wide,.stage.cols{--h:min(12vw,34vh)}
+  .duo .stage,#ap-stick .duo>div>.stage{--h:min(11vw,34vh);gap:4vh 3vw}
+  .duo.flip .stage{--h:min(14vw,40vh);justify-content:center}.duo.flip .stage .row-break{display:none}
+  .stack .troupe+.stage{--h:min(7.4vw,26vh);column-gap:2vw;padding:3vh 0 2vh}
+  .stack .troupe{--dw:calc(21vw / var(--spread,.78));--dh:calc(var(--dw) / var(--a))}
+  .stack .troupe-row{flex-wrap:wrap;row-gap:44px}
+  .lair{--base:min(15vw,46vh)}
+  .stack .lair{--base:min(24vw,60vh)}
+  .lair.quint{--base:min(24vw,60vh);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:5vh 0}
+  .dancer .plaque,.beast .plaque{opacity:.7;translate:-50% 0;font-size:16px}
 }
 @media (hover:none){.dim.show{pointer-events:auto}html,body{overflow-x:hidden;overflow-x:clip;touch-action:pan-y pinch-zoom}.intro,.chapters{overflow-x:hidden;overflow-x:clip}}
 @media (max-height:520px){.stack .troupe.line{padding-bottom:34px}}
@@ -713,7 +734,7 @@ const PROJECTS = {
       {id:"harry_potter_bed", title:"Harry Potter Bed"}, {id:"servant_poor_bed", title:"Servant Bed"}, {id:"long_poor_table", title:"Long Table"}, {id:"nimbus_3000", title:"Nimbus 3000"}, {id:"dobbys_sock", title:"Dobby's Sock"}, {id:"driyed_cloth", title:"Dried Cloth"}, {id:"simple_rug", title:"Rug"},
       {id:"cabin_window", title:"Cabin Window"}, {id:"rat_house", title:"Rat House", scale:1.3, dy:7}, {id:"mast", title:"Mast"}, {id:"elevator_cabin", title:"Elevator Cabin", scale:1.18}, {id:"wheel", title:"Ship Wheel"}, {id:"capstan", title:"Capstan"}, {id:"anchor_weapon", title:"Anchor"}, {id:"hatch", title:"Hatch"},
     ]}]},
-    { id:"lp-rooms",    title:"Room Sets",        props:[], rooms:[["room_bridge","Bridge Room","brightness(1.1)"],["room_flooded","Flooded Room","brightness(1.1)"],["room_cellar","Wine Cellar","brightness(1.1)"],["room_kitchen","Ship Kitchen","brightness(1.1)"],["room_captain","Captain's Office","brightness(1.1)"],["room_bedroom","Guest Bedroom","brightness(1.1)"]], note:"Загалом зібрано понад <b>30</b> кімнат<span>збірка пляжу <i>·</i> збірка корабля <i>·</i> рескін кімнат під корабель</span>" },
+    { id:"lp-rooms",    title:"Room Sets",        props:[], rooms:[["room_bridge","Bridge Room","brightness(1.1)"],["room_flooded","Flooded Room","brightness(1.1)"],["room_cellar","Wine Cellar","brightness(1.1)"],["room_kitchen","Ship Kitchen","brightness(1.1)"],["room_captain","Captain's Office","brightness(1.1)"],["room_bedroom","Guest Bedroom","brightness(1.1)"],["room_elevator","Ship Elevator","brightness(1.1)"],["room_well","Well Room","brightness(1.1)"],["room_map","Map Room","brightness(1.1)"]], note:"Загалом зібрано понад <b>30</b> кімнат<span>збірка пляжу <i>·</i> збірка корабля <i>·</i> рескін кімнат під корабель</span>" },
     { id:"lp-events",   title:"Events", props:[], groups:[
       { title:"Halloween", rows:[6], props:[
         {id:"hw_pumpkin", spin:true, title:"Pumpkin"},
@@ -730,7 +751,7 @@ const PROJECTS = {
         {id:"xm_cocoa", title:"Cocoa", scale:1.17},
         {id:"xm_cookies", title:"Cookies"},
         {id:"xm_crate_bow", title:"Gift Crate"},
-        {id:"xm_gift_bag", title:"Gift Bag"},
+        {id:"xm_gift_bag", title:"Gift Bag", open:"gift_burst"},
         {id:"xm_gingerbread", title:"Gingerbread"},
         {id:"xm_grog", title:"Grog", scale:1.1},
         {id:"xm_holliday_fish", title:"Holiday Fish"},
@@ -857,7 +878,7 @@ document.querySelectorAll(".chapters").forEach(mount => {
       const el = document.createElement("div");
       el.className = "prop";
       el.style.cssText = `--d:${-i*1.7}s;transition-delay:${Math.min(i % 10, 9)*0.025}s`;
-      const sv = VID["spin_" + p.id];
+      const sv = VID["spin_" + p.id], open = p.open && (window.TT || {})[p.open];   /* open = another clip plays on hover (gifts fall out of the bag) */
       el.innerHTML = `<div class="bob" style="rotate:${p.rot||0}deg;translate:0 ${p.dy||0}%">${sv ? "" : `<img src="${src(p.id,"hero")}" alt="${p.title}" loading="lazy">`}</div>${p.wall ? "" : `<div class="shadow"></div>`}<div class="plaque">${p.title}</div>`;
       el.addEventListener("mouseenter", () => { if (TOUCH) return; stage.classList.add("focus"); el.classList.add("hot"); showPeek(p, el); });
       el.addEventListener("mouseleave", () => { if (TOUCH) return; stage.classList.remove("focus"); el.classList.remove("hot"); hidePeek(); });
@@ -869,6 +890,7 @@ document.querySelectorAll(".chapters").forEach(mount => {
         img.complete && img.naturalWidth ? fit() : img.addEventListener("load", fit, {once: true});
       }
       { const q = (window.TT || {})[p.id] || {}; el._tt = [clip(`tt/${p.id}_b`)]; el._ps = [`assets/tt/${p.id}_b0.webp`]; if (!q.nowire) { el._tt.push(clip(`tt/${p.id}_w`)); el._ps.push(`assets/tt/${p.id}_w0.webp`); } }
+      if (open) { el.insertAdjacentHTML("afterbegin", `<div class="more"></div>`); el._tt = [clip(`tt/${p.open}_b`)]; el._ps = [`assets/tt/${p.open}_b0.webp`]; }
       stage.appendChild(el);
       if (g.rows) { let acc = 0; g.rows.forEach((r, k) => { acc += r; if (i + 1 === acc && acc < g.props.length) { const br = document.createElement("i"); br.className = "row-break"; stage.appendChild(br); rowName(k + 1); } }); }
     });
@@ -909,7 +931,7 @@ function makeSummary(name, parts = [], wip = "") {
     w.querySelector(".scroll-roll.t").addEventListener("animationend", () => w.classList.remove("tug")); return w;
   }
   /* phone: the open scroll is never taller than the screen, the text shrinks as much as needed */
-  const paper = w.querySelector(".scroll-paper"), fit = () => { if (innerWidth > 760) return w.style.removeProperty("--f"); let f = 1; do w.style.setProperty("--f", f.toFixed(2)); while (paper.offsetHeight > innerHeight - 84 && (f -= .03) > .6); };
+  const paper = w.querySelector(".scroll-paper"), fit = () => { if (innerWidth > 760) { w.classList.remove("fitted"); return w.style.removeProperty("--f"); } let f = 1; do w.style.setProperty("--f", f.toFixed(2)); while (paper.offsetHeight > innerHeight - 84 && (f -= .03) > .6); w.style.setProperty("--H", paper.offsetHeight + "px"); w.classList.add("fitted"); };
   if (w.isConnected) fit(); else requestAnimationFrame(fit); document.fonts.ready.then(fit); let fw = innerWidth; addEventListener("resize", () => { if (innerWidth !== fw) { fw = innerWidth; fit(); } });
   const b = w.querySelector(".scroll-btn"), set = on => { if (on && TOUCH) { fit(); const q = w.getBoundingClientRect(); scrollBy({top: q.top + q.height / 2 - innerHeight / 2, behavior: "smooth"}); } w.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on)); };
   b.addEventListener("mouseenter", () => !TOUCH && set(true));
@@ -1082,6 +1104,7 @@ const TT = window.TT || {};
 const PK = document.getElementById("peek"), pB = document.getElementById("pB"), pW = document.getElementById("pW"), DIM = document.getElementById("dim");
 const TT_FPS = 20;
 let cur = null, syncOn = false, peekN = 0;
+pB.addEventListener("ended", () => { if (cur && pB._from) { pB.currentTime = pB._from; pB.play().catch(() => {}); } });   /* played once, then only its end goes round */
 if (STACK) [pB, pW].forEach(v => standIn(v));
 function sync(turn = peekN) {          /* wire follows beauty frame-exactly */
   if (turn !== peekN || !syncOn || PK.classList.contains("solo")) return;
@@ -1107,6 +1130,8 @@ function place(el, centered) {
    on frame tt.s0, which is the same pose as the page still. */
 const GROW = 2.3;
 function sizePeek(p, el) {
+  if ((TT[p.id] || {}).grow) { const t = TT[p.id], h = Math.min(el.querySelector(".spin").getBoundingClientRect().height * t.grow, innerHeight * .74, (innerWidth - 24) / t.a);
+    PK.classList.remove("col"); PK.style.setProperty("--fh", h + "px"); PK.style.setProperty("--fw", h * t.a + "px"); return; }
   const tt = TT[p.id] || {}, im = el.querySelector("img, .spin");
   const a = tt.a || (im.naturalWidth / im.naturalHeight) || 1;
   let fh = GROW * im.getBoundingClientRect().height * (im.tagName !== "IMG" ? (tt.pv || 1) / (tt.pf || 1) : 1 / (tt.fh || 1)), fw = fh * a;
@@ -1116,10 +1141,12 @@ function sizePeek(p, el) {
   PK.style.setProperty("--fh", fh * k + "px"); PK.style.setProperty("--fw", fw * k + "px");
 }
 function showPeek(p, el, centered) {
+  if (p.open && TT[p.open]) p = {id: p.open, title: p.title};
   cur = p; const tt = TT[p.id] || {}, n = tt.n || 80;
   let f = tt.s0 || 0;
   const sp = el.querySelector(".spin"), sv = sp && sp._clock;
-  if (tt.run) f = tt.run;   /* a car starts right at the pose where it flies apart */
+  pB.loop = !tt.loop; pB._from = tt.loop || 0;
+  if (tt.run !== undefined) f = tt.run;   /* a car starts right at the pose where it flies apart */
   else if (sv && sv.duration && !tt.sweep) f = (Math.round(sv.currentTime / sv.duration * n) + (tt.s1 || 0)) % n;   /* continue the spin where the page video is */
   sizePeek(p, el); PK.classList.toggle("solo", !!tt.nowire);
   const t0 = f / (tt.fps || TT_FPS), turn = ++peekN; peekY = scrollY;
