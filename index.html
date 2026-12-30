@@ -33,7 +33,7 @@ nav .links{display:flex;gap:28px}
 /* ---------- intro: text left, portrait right ---------- */
 .intro{min-height:100vh;max-width:1300px;margin:0 auto;display:grid;grid-template-columns:1.3fr .7fr;gap:clamp(32px,5vw,90px);align-items:center;
   padding:110px clamp(20px,4vw,56px) 60px;position:relative}
-.intro-glow{position:absolute;right:0;top:50%;translate:0 -50%;width:760px;height:760px;border-radius:50%;pointer-events:none;
+.intro-glow{position:absolute;left:50%;top:50%;translate:-50% -50%;width:760px;height:760px;border-radius:50%;pointer-events:none;
   background:radial-gradient(circle, rgba(255,170,80,.14), rgba(217,119,43,.04) 45%, transparent 70%);animation:breathe 7s ease-in-out infinite;transition:opacity .5s}
 @keyframes breathe{50%{opacity:.7;scale:1.05}}
 .eyebrow{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--bone-dim)}
@@ -57,14 +57,12 @@ nav .links{display:flex;gap:28px}
 .list li:hover b{color:#ffd9a0;text-shadow:0 0 24px rgba(255,170,80,.45)}
 .list li:hover span{max-height:190px;opacity:1;margin-top:6px}
 .list li .first{display:block;margin-bottom:5px;color:#f0d3a0}
-/* AI pipeline calls for the mouse like the gift bag does: a breathing halo and sparks; they step back once it is open */
+/* AI pipeline calls for the mouse like the gift bag does: a breathing halo; it steps back once it is open */
 .lit{display:none}
 @media (min-width:761px){.list li .first{font-size:16px;white-space:nowrap}
 .list .lead b{position:relative;width:max-content;color:#ffd9a0;text-shadow:0 0 22px rgba(255,170,80,.5)}
 .lit{display:block;position:absolute;inset:0;pointer-events:none;transition:opacity .35s}.lead:hover .lit{opacity:0}
-.lit::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:150%;height:210%;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,165,65,.34),rgba(255,130,40,.13) 50%,transparent);animation:more 1.7s ease-in-out infinite alternate}
-.lit i{position:absolute;left:calc(var(--n)*13% - 6%);top:30%;width:11px;height:11px;background:radial-gradient(closest-side,#ffe0a6 22%,rgba(255,170,70,.55) 32%,transparent);opacity:0;animation:lit 2.8s linear infinite;animation-delay:calc(var(--n)*-1.13s)}}
-@keyframes lit{0%{opacity:0;transform:translateY(12px)}18%{opacity:1}100%{opacity:0;transform:translate(calc((var(--n) - 4)*5px),-26px) scale(.4)}}
+.lit::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:150%;height:210%;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,165,65,.34),rgba(255,130,40,.13) 50%,transparent);animation:more 1.7s ease-in-out infinite alternate}}
 .three{margin-top:16px;white-space:nowrap;font-family:var(--serif);font-style:italic;font-size:18px;color:var(--amber);opacity:.85}
 /* scroll hint: a thin line with light running down it */
 .scroll-cue{position:absolute;left:50%;bottom:28px;translate:-50% 0;width:48px;height:64px;display:block}
@@ -485,7 +483,6 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
 </nav>
 
 <header class="intro" id="top">
-  <div class="intro-glow"></div>
   <div class="intro-text">
     <h1>Остап Кутняк <em>3D</em></h1>
     <div class="lists">
@@ -501,7 +498,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
       <div class="list">
         <h2>Розширення зон відповідальності</h2>
         <ul>
-          <li class="lead"><b>AI-пайплайн<i class="lit" aria-hidden="true"><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i></i></b><span><em class="first">Був ініціатором цього руху в&nbsp;межах 3D-відділу</em>Дослідження, підтримка і вдосконалення пайплайну з використанням ШІ, періодичні оновлення аддону для Blender, яким користуються ще четверо колег</span></li>
+          <li class="lead"><b>AI-пайплайн<i class="lit" aria-hidden="true"></i></b><span><em class="first">Був ініціатором цього руху в&nbsp;межах 3D-відділу</em>Дослідження, підтримка і вдосконалення пайплайну з використанням ШІ, періодичні оновлення аддону для Blender, яким користуються ще четверо колег</span></li>
           <li><b>Співбесіди</b><span>Допомагаю з відбором кандидатів</span></li>
           <li><b>Менторство</b><span>Почав вести новеньких джунів, менторив конкурс з&nbsp;3D</span></li>
         </ul>
@@ -513,6 +510,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
   <a class="scroll-cue" href="#lastpirates" aria-label="Scroll down"><i></i></a>
 
   <div class="hero">
+    <div class="intro-glow"></div>
     <canvas class="hero-air" id="air" width="900" height="900" aria-hidden="true"></canvas>
     <figure class="portrait" id="portrait">
       <img src="assets/ostap_heart.webp" alt="Остап Кутняк">
@@ -1097,7 +1095,7 @@ function heroFrame(t) {
   const k = 1 - Math.exp(-dt * 7), px = HERO.x, py = HERO.y;
   HERO.x += (HERO.tx - HERO.x) * k; HERO.y += (HERO.ty - HERO.y) * k;
   if (Math.abs(HERO.x - px) + Math.abs(HERO.y - py) > 1e-4) {
-    por.style.translate = `${HERO.x * -26}px ${HERO.y * -16}px`; glow.style.translate = `${HERO.x * 34}px calc(-50% + ${HERO.y * 24}px)`; AIR.style.translate = `calc(-50% + ${HERO.x * 18}px) calc(-50% + ${HERO.y * 12}px)`;
+    por.style.translate = `${HERO.x * -26}px ${HERO.y * -16}px`; glow.style.translate = `calc(-50% + ${HERO.x * 34}px) calc(-50% + ${HERO.y * 24}px)`; AIR.style.translate = `calc(-50% + ${HERO.x * 18}px) calc(-50% + ${HERO.y * 12}px)`;
     txt.style.translate = `${HERO.x * -8}px ${HERO.y * -5}px`;
   }
   const s = t / 1000;
