@@ -561,10 +561,10 @@ const VID = window.VID || {}, ATLAS = window.ATLAS || {}, SHEETS = {};
 const APPLE = navigator.vendor === "Apple Computer, Inc." || /[?&]alpha=stack/.test(location.search), HTTP = /^http/.test(location.protocol);
 const STACK = APPLE && "requestVideoFrameCallback" in HTMLVideoElement.prototype, LOCAL = HTTP && !APPLE, HAVE = new Map();
 const clip = f => STACK ? `assets/ios/${f}.mp4` : `assets/web/${f}.webm`;
-let GL = null;
-function glStart() {
+const GLS = {};
+function glStart(k0) {
   const c = document.createElement("canvas"), g = c.getContext("webgl", {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, preserveDrawingBuffer: true}); if (!g) return null;
-  c.width = c.height = 16; c.addEventListener("webglcontextlost", () => { GL = null; });
+  c.width = c.height = 16; c.addEventListener("webglcontextlost", () => { delete GLS[k0]; });
   const p = g.createProgram(), sh = (k, s) => { const o = g.createShader(k); g.shaderSource(o, s); g.compileShader(o); g.attachShader(p, o); };
   sh(g.VERTEX_SHADER, "attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x,1.-p.y);gl_Position=vec4(p*2.-1.,0.,1.);}");
   sh(g.FRAGMENT_SHADER, "precision mediump float;varying highp vec2 u;uniform sampler2D t;uniform highp float e;void main(){highp float y=clamp(u.y*.5,e,.5-e);float a=clamp((texture2D(t,vec2(u.x,y+.5)).g-.015)/.97,0.,1.);gl_FragColor=vec4(min(texture2D(t,vec2(u.x,y)).rgb,vec3(a)),a);}");
@@ -575,8 +575,9 @@ function glStart() {
 }
 /* the current frame with its alpha, in the top left corner of a shared canvas */
 function joined(v) {
-  GL = GL || glStart(); if (!GL) return null;
-  const {c, g, e} = GL, w = v.videoWidth, h = v.videoHeight / 2; if (!w) return null;
+  const w = v.videoWidth, h = v.videoHeight / 2; if (!w) return null;
+  const k = h > 640 ? "room" : w > 1150 ? "row" : "one", G = GLS[k] = GLS[k] || glStart(k); if (!G) return null;   /* by size: a small clip must not drag a canvas as big as the longest row */
+  const {c, g, e} = G;
   if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); }
   g.clear(g.COLOR_BUFFER_BIT); g.viewport(0, c.height - h, w, h); g.uniform1f(e, 1 / v.videoHeight);
   try { g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v); } catch (x) { return null; }
@@ -586,11 +587,11 @@ function joined(v) {
 function standIn(v, poster) {
   const c = document.createElement("canvas"), cx = c.getContext("2d"); c.className = v.className; c.style.cssText = v.style.cssText;
   c._poster = u => { cx.clearRect(0, 0, c.width, c.height); c._on = false; c.style.background = u ? `url(${u}) 50% 50%/contain no-repeat` : ""; };
-  c._poster(poster); v.removeAttribute("poster"); v.style.cssText = ""; v.classList.add("ctl"); v._canvas = c; v.after(c);
+  c._poster(poster); v._still = poster; v.removeAttribute("poster"); v.style.cssText = ""; v.classList.add("ctl"); v._canvas = c; v.after(c);
   const tick = () => { const s = v.readyState >= 2 && joined(v), w = v.videoWidth, h = v.videoHeight / 2;
     if (s) { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else cx.clearRect(0, 0, w, h); cx.drawImage(s, 0, 0, w, h, 0, 0, w, h); if (!c._on) { c._on = true; c.style.background = "none"; } }
-    v.requestVideoFrameCallback(tick); };
-  v.requestVideoFrameCallback(tick); return c;
+    v._rv = v.requestVideoFrameCallback(tick); };
+  v._tick = tick; v._rv = v.requestVideoFrameCallback(tick); return c;
 }
 /* an iPhone in Low Power Mode refuses to start videos by itself; the first touch is allowed to */
 if (APPLE) addEventListener("touchend", () => document.querySelectorAll("video").forEach(v => { if (v._room) v._room(); else if (v.paused && (v._on || (cur && (v === pB || (v === pW && !PK.classList.contains("solo")))))) v.play().catch(() => {}); }), {passive: true});
@@ -619,14 +620,14 @@ function setOn(v, on) { if (v._on === on) return; v._on = on; if (on && v._warme
    already loaded when they are close. */
 const IN = ":not(.duo *):not(.stack *)", BLOCK = `.duo,.stack:not(.duo *),.stage${IN},.troupe${IN},.lair${IN},.rooms${IN}`; let active = null, pointed = null, settle = 0;
 const isLive = el => !!active && active.contains(el);
-const plain = new Set();
-const vidIO = new IntersectionObserver(es => es.forEach(e => { const v = e.target; v._near = e.isIntersecting; setOn(v, v._near && isLive(v)); if (v._near) warm(v); else v._warmed = false; }), {rootMargin: "900px 0px"});
-function refreshSheet(s) { setOn(s.video, [...s.near].some(isLive)); }
+const plain = new Set(), wanted = v => !!v._near && !v._away && isLive(v);   /* _away = a phone has it off the screen */
+const vidIO = new IntersectionObserver(es => es.forEach(e => { const v = e.target; v._near = e.isIntersecting; setOn(v, wanted(v)); if (v._near) warm(v); else v._warmed = false; }), {rootMargin: "900px 0px"});
+function refreshSheet(s) { setOn(s.video, [...s.near].some(c => isLive(c) && (!TOUCH || c._seen))); }
 function activate(b) {
   if (b === active) return; active = b;
   document.querySelectorAll(BLOCK).forEach(x => x.classList.toggle("resting", x !== b));
   document.querySelectorAll(".beast.attacking").forEach(d => { if (!isLive(d)) { d.querySelector("video.atk").pause(); d.classList.remove("attacking", "hot"); d.parentNode.classList.remove("focus"); } });
-  plain.forEach(v => setOn(v, !!v._near && isLive(v)));
+  plain.forEach(v => setOn(v, wanted(v)));
   Object.values(SHEETS).forEach(refreshSheet);
   document.querySelectorAll(".room video").forEach(v => v._room());
   if (b) ahead();
@@ -651,7 +652,7 @@ function autoplay(v, rate) { if (rate) { v.defaultPlaybackRate = rate; v.playbac
 const nearIO = new IntersectionObserver(es => es.forEach(e => {
   const c = e.target, s = c._sheet; e.isIntersecting ? s.near.add(c) : s.near.delete(c); refreshSheet(s); if (s.near.size) warm(s.video); else s.video._warmed = false;
 }), {rootMargin: "900px 0px"});
-const seenIO = new IntersectionObserver(es => es.forEach(e => { e.target._seen = e.isIntersecting; if (e.isIntersecting) paint(e.target); }), {rootMargin: "120px 0px"});
+const seenIO = new IntersectionObserver(es => es.forEach(e => { e.target._seen = e.isIntersecting; if (e.isIntersecting) paint(e.target); if (TOUCH) refreshSheet(e.target._sheet); }), {rootMargin: "120px 0px"});
 let joinedOnce = null;
 function paint(c) {
   const s = c._sheet, v = s.video, r = c._r; if (v.readyState < 2 || !s.live || !c._cx) return;
@@ -665,8 +666,8 @@ function sheet(name) {
   const v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.preload = "none"; v.src = clip("vid/" + name);
   if (STACK) { v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); let box = document.querySelector(".sheets"); if (!box) { box = document.createElement("div"); box.className = "sheets"; document.body.appendChild(box); } box.appendChild(v); }
   const s = SHEETS[name] = {video: v, cells: [], near: new Set(), live: false, w: Math.max(...Object.values(ATLAS).filter(a => a.v === name).map(a => a.x + a.w)) + 8};
-  const tick = () => { v.requestVideoFrameCallback(tick); s.live = true; const seen = s.cells.filter(c => c._seen); if (seen.length && (!STACK || (joinedOnce = joined(v)))) seen.forEach(paint); joinedOnce = null; };
-  v.requestVideoFrameCallback(tick);
+  const tick = () => { v._rv = v.requestVideoFrameCallback(tick); s.live = true; const seen = s.cells.filter(c => c._seen); if (seen.length && (!STACK || (joinedOnce = joined(v)))) seen.forEach(paint); joinedOnce = null; };
+  v._tick = tick; v._rv = v.requestVideoFrameCallback(tick);
   return s;
 }
 /* stills load two screens ahead, not all at once: at the start the line is needed for what is on screen */
@@ -1011,6 +1012,7 @@ function makeRooms(list) {
       if (v._vis && isLive(v)) { if (v.paused && (!v._played || v._loop || v._held)) { v._played = true; v._held = false; v.play().catch(e => { if (e.name === "NotAllowedError") v._played = false; }); } }
       else if (!v.paused) { v.pause(); if (v._vis) v._held = true; else if (Number.isFinite(v.duration)) v.currentTime = Math.max(0, v.duration - .01); else v._played = false; }
     };
+    v._pic = `assets/vid/${key}.webp`; v.addEventListener("loadedmetadata", () => { if (v._built) { v._built = false; v.currentTime = v._loop || Math.max(0, v.duration - .01); } });
     loadIO.observe(v); playIO.observe(v); t.appendChild(d);
   });
   return t;
@@ -1244,6 +1246,28 @@ function more() {
   else if (TTQ.length) { const u = TTQ.shift(); get(u).then(trim, e => { if (e.name === "AbortError") TTQ.push(u); }); }
   else return;
   more();
+}
+/* A phone has room for a few open videos only. What is far from the screen gives its decoder and memory back and shows a still;
+   it is opened again before it scrolls in. */
+if (TOUCH) {
+  const drop = v => { if (v._gone || !(v.readyState || v.networkState === 2)) return;
+    v._gone = true; v._built = !!(v._room && v._played); v.pause(); v._warm = v._warmed = v._held = false; if (v._room) v._played = v._built;
+    if (v._room && !v._canvas && v._built) v.poster = v._pic;
+    if (LOCAL) v._src = v._stream = false; else v._home = v._home || v.src;
+    v.removeAttribute("src"); v.load();
+    if (v._tick) Object.values(SHEETS).filter(s => s.video === v).forEach(s => { s.live = false; s.cells.forEach(c => { c._drawn = false; c.width = c.height = 1; c.style.background = c._still; }); });
+    if (v._canvas) { const c = v._canvas; if (!v._room) c._poster(v._still); else if (v._built) c._poster(v._pic); c.width = c.height = 1; } };
+  const back = v => { if (!v._gone) return; v._gone = false;
+    Object.values(SHEETS).forEach(s => { if (s.video === v) s.cells.forEach(c => { c.width = c._r.w; c.height = c._r.h; }); });
+    if (v._tick) { v.cancelVideoFrameCallback(v._rv); v._rv = v.requestVideoFrameCallback(v._tick); }
+    if (!LOCAL) v.src = v._home; else if (v._built) { v.preload = "auto"; v._load(); } };
+  const own = new Map(), add = (el, v) => { own.has(el) ? own.get(el).push(v) : own.set(el, [v]); v._in = new Set(); };
+  const farIO = new IntersectionObserver(es => { const all = new Set(); es.forEach(e => own.get(e.target).forEach(v => { v._in[e.isIntersecting ? "add" : "delete"](e.target); all.add(v); })); all.forEach(v => v._in.size ? back(v) : drop(v)); }, {rootMargin: "1500px 0px"});
+  Object.values(SHEETS).forEach(s => s.cells.forEach(c => add(c, s.video)));
+  document.querySelectorAll(".beast video,.room video,.bob video,.dancer video").forEach(v => add(v.closest(".beast,.room,.prop,.dancer"), v));
+  own.forEach((v, el) => farIO.observe(el));
+  const eyeIO = new IntersectionObserver(es => es.forEach(e => own.get(e.target).forEach(v => { if (!plain.has(v)) return; v._away = !e.isIntersecting; setOn(v, wanted(v)); })), {rootMargin: "80px 0px"});
+  own.forEach((v, el) => v.some(x => plain.has(x)) && eyeIO.observe(el));
 }
 /* previews are many: keep the last ones, forget the oldest */
 function trim() { const k = [...HAVE.keys()].filter(u => u.includes("/tt/")); for (const u of k.slice(0, Math.max(0, k.length - 90))) { const o = HAVE.get(u); if (o !== pB.src && o !== pW.src) { URL.revokeObjectURL(o); HAVE.delete(u); } } }
