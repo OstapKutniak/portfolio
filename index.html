@@ -56,9 +56,15 @@ nav .links{display:flex;gap:28px}
 .list li:hover::before{width:22px}
 .list li:hover b{color:#ffd9a0;text-shadow:0 0 24px rgba(255,170,80,.45)}
 .list li:hover span{max-height:190px;opacity:1;margin-top:6px}
-.list li .first{display:block;font-variant-numeric:lining-nums;margin-top:6px;font-family:var(--serif);font-size:18px;line-height:1.35;color:#f0d3a0}
-/* with a mouse this line is always there: it lives in the padding of its row, so the rows keep their distance */
-@media (hover:hover) and (min-width:761px){.list .lead{padding:6px 0 5px}.list .lead .first{margin:0;font-size:16px;line-height:17px;white-space:nowrap;transition:margin .35s cubic-bezier(.2,.8,.2,1)}.list ul .lead:hover{padding-block:14px}.list .lead:hover .first{margin-top:6px}.list .lead:hover span{margin-top:5px}}
+.list li .first{display:block;margin-bottom:5px;color:#f0d3a0}
+/* AI pipeline calls for the mouse like the gift bag does: a breathing halo and sparks; they step back once it is open */
+.lit{display:none}
+@media (min-width:761px){.list li .first{font-size:16px;white-space:nowrap}
+.list .lead b{position:relative;width:max-content;color:#ffd9a0;text-shadow:0 0 22px rgba(255,170,80,.5)}
+.lit{display:block;position:absolute;inset:0;pointer-events:none;transition:opacity .35s}.lead:hover .lit{opacity:0}
+.lit::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:150%;height:210%;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,165,65,.34),rgba(255,130,40,.13) 50%,transparent);animation:more 1.7s ease-in-out infinite alternate}
+.lit i{position:absolute;left:calc(var(--n)*13% - 6%);top:30%;width:11px;height:11px;background:radial-gradient(closest-side,#ffe0a6 22%,rgba(255,170,70,.55) 32%,transparent);opacity:0;animation:lit 2.8s linear infinite;animation-delay:calc(var(--n)*-1.13s)}}
+@keyframes lit{0%{opacity:0;transform:translateY(12px)}18%{opacity:1}100%{opacity:0;transform:translate(calc((var(--n) - 4)*5px),-26px) scale(.4)}}
 .three{margin-top:16px;white-space:nowrap;font-family:var(--serif);font-style:italic;font-size:18px;color:var(--amber);opacity:.85}
 /* scroll hint: a thin line with light running down it */
 .scroll-cue{position:absolute;left:50%;bottom:28px;translate:-50% 0;width:48px;height:64px;display:block}
@@ -495,7 +501,7 @@ footer{text-align:center;padding:40px;font-size:12px;letter-spacing:.2em;text-tr
       <div class="list">
         <h2>Розширення зон відповідальності</h2>
         <ul>
-          <li class="lead"><b>AI-пайплайн</b><em class="first">Був ініціатором цього руху в&nbsp;межах 3D-відділу</em><span>Дослідження, підтримка і вдосконалення пайплайну з використанням ШІ, періодичні оновлення аддону для Blender, яким користуються ще четверо колег</span></li>
+          <li class="lead"><b>AI-пайплайн<i class="lit" aria-hidden="true"><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i></i></b><span><em class="first">Був ініціатором цього руху в&nbsp;межах 3D-відділу</em>Дослідження, підтримка і вдосконалення пайплайну з використанням ШІ, періодичні оновлення аддону для Blender, яким користуються ще четверо колег</span></li>
           <li><b>Співбесіди</b><span>Допомагаю з відбором кандидатів</span></li>
           <li><b>Менторство</b><span>Почав вести новеньких джунів, менторив конкурс з&nbsp;3D</span></li>
         </ul>
